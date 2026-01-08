@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - MedFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link href="https://unpkg.com/splitting@1.0.6/dist/splitting.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563EB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MedFlow Reports">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .filter-card {
+            @apply bg-white rounded-lg p-4 border border-gray-200 shadow-sm;
+        }
+        
+        .search-result {
+            @apply bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow cursor-pointer;
+        }
+        
+        .search-result.selected {
+            @apply border-purple-500 bg-purple-50;
+        }
+        
+        .chart-container {
+            @apply bg-white rounded-2xl shadow-lg p-6 h-96;
+        }
+        
+        .metric-card {
+            @apply bg-white rounded-2xl shadow-lg p-6 text-center;
+        }
+        
+        .metric-value {
+            @apply text-3xl font-bold mb-2;
+        }
+        
+        .metric-label {
+            @apply text-gray-600 text-sm;
+        }
+        
+        .metric-change {
+            @apply text-xs font-medium mt-1;
+        }
+        
+        .metric-change.positive {
+            @apply text-green-600;
+        }
+        
+        .metric-change.negative {
+            @apply text-red-600;
+        }
+        
+        .reports-header {
+            background: linear-gradient(135deg, #7C3AED 0%, #2563EB 100%);
+        }
+        
+        .tab-button {
+            @apply px-4 py-2 rounded-lg font-medium transition-colors;
+        }
+        
+        .tab-button.active {
+            @apply bg-purple-600 text-white;
+        }
+        
+        .tab-button:not(.active) {
+            @apply text-gray-600 hover:bg-gray-100;
+        }
+        
+        .export-button {
+            @apply bg-purple-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-purple-700 transition-colors;
+        }
+        
+        .date-range-picker {
+            @apply grid grid-cols-2 gap-4;
+        }
+        
+        .filter-group {
+            @apply space-y-2;
+        }
+        
+        .filter-label {
+            @apply block text-sm font-medium text-gray-700 mb-1;
+        }
+        
+        .filter-input {
+            @apply border border-gray-300 rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-purple-500 focus:border-purple-500;
+        }
+        
+        .search-highlight {
+            @apply bg-yellow-200 px-1 rounded;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-purple-600">MedFlow</h1>
+                    </div>
+                    <div class="hidden md:block ml-10">
+                        <div class="flex items-baseline space-x-4">
+                            <a href="index.html" class="text-gray-600 hover:text-purple-600 transition-colors">Dashboard</a>
+                            <a href="doctor.html" class="text-gray-600 hover:text-purple-600 transition-colors">Doctor</a>
+                            <a href="reception.html" class="text-gray-600 hover:text-purple-600 transition-colors">Reception</a>
+                            <a href="reports.html" class="text-purple-600 font-medium">Reports</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center text-sm text-gray-600">
+                        <span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                        Analytics Engine - Online
+                    </div>
+                    <button class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+                        Export All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Reports Header -->
+    <header class="reports-header text-white py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold mb-1">Reports & Analytics</h2>
+                    <p class="text-purple-100">Comprehensive insights into your clinic operations</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-2xl font-bold mb-1" id="totalRecords">1,247</div>
+                    <div class="text-purple-100">Total Records</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Tab Navigation -->
+        <div class="mb-6">
+            <div class="flex space-x-2 bg-white rounded-lg p-2 shadow-sm">
+                <button class="tab-button active" data-tab="overview">Overview</button>
+                <button class="tab-button" data-tab="patients">Patient Search</button>
+                <button class="tab-button" data-tab="casepapers">Casepaper Search</button>
+                <button class="tab-button" data-tab="analytics">Analytics</button>
+            </div>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overviewTab" class="tab-content">
+            <!-- Key Metrics -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="metric-card">
+                    <div class="metric-value text-purple-600" id="totalPatientsMetric">1,247</div>
+                    <div class="metric-label">Total Patients</div>
+                    <div class="metric-change positive">+12% this month</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-blue-600" id="totalAppointmentsMetric">3,456</div>
+                    <div class="metric-label">Total Appointments</div>
+                    <div class="metric-change positive">+8% this month</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-green-600" id="totalRevenueMetric">₹12.4L</div>
+                    <div class="metric-label">Total Revenue</div>
+                    <div class="metric-change positive">+15% this month</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-orange-600" id="avgConsultationMetric">18 min</div>
+                    <div class="metric-label">Avg Consultation</div>
+                    <div class="metric-change negative">-2 min this month</div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Appointment Trends</h3>
+                    <div id="appointmentChart" class="w-full h-80"></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Revenue Analysis</h3>
+                    <div id="revenueChart" class="w-full h-80"></div>
+                </div>
+            </div>
+
+            <!-- Disease Distribution -->
+            <div class="chart-container">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Common Diagnoses</h3>
+                <div id="diagnosisChart" class="w-full h-80"></div>
+            </div>
+        </div>
+
+        <!-- Patient Search Tab -->
+        <div id="patientsTab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Filters -->
+                <div class="space-y-6">
+                    <div class="filter-card">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Search Filters</h3>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Patient Name</label>
+                            <input type="text" id="patientNameFilter" class="filter-input" placeholder="Enter patient name">
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Phone Number</label>
+                            <input type="text" id="patientPhoneFilter" class="filter-input" placeholder="Enter phone number">
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Age Range</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="patientAgeMin" class="filter-input" placeholder="Min age" min="0">
+                                <input type="number" id="patientAgeMax" class="filter-input" placeholder="Max age" min="0">
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Gender</label>
+                            <select id="patientGenderFilter" class="filter-input">
+                                <option value="">All Genders</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Registration Date</label>
+                            <div class="date-range-picker">
+                                <input type="date" id="patientDateFrom" class="filter-input">
+                                <input type="date" id="patientDateTo" class="filter-input">
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Medical History</label>
+                            <input type="text" id="patientHistoryFilter" class="filter-input" placeholder="e.g., Diabetes, Hypertension">
+                        </div>
+                        
+                        <div class="flex space-x-2 mt-6">
+                            <button id="searchPatientsBtn" class="export-button flex-1">Search</button>
+                            <button id="clearPatientFilters" class="bg-gray-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-700 transition-colors">Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-semibold text-gray-900">Patient Search Results</h3>
+                            <div class="flex space-x-2">
+                                <button id="exportPatientsCSV" class="export-button">Export CSV</button>
+                                <button id="exportPatientsPDF" class="export-button">Export PDF</button>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="text-gray-600" id="patientResultsCount">Enter search criteria to find patients</p>
+                        </div>
+                        
+                        <div class="space-y-4" id="patientSearchResults">
+                            <!-- Search results will be displayed here -->
+                        </div>
+                        
+                        <div id="patientSearchPagination" class="flex justify-center mt-6">
+                            <!-- Pagination will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Casepaper Search Tab -->
+        <div id="casepapersTab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Filters -->
+                <div class="space-y-6">
+                    <div class="filter-card">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Casepaper Filters</h3>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Patient Name</label>
+                            <input type="text" id="casepaperPatientFilter" class="filter-input" placeholder="Enter patient name">
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Date Range</label>
+                            <div class="date-range-picker">
+                                <input type="date" id="casepaperDateFrom" class="filter-input">
+                                <input type="date" id="casepaperDateTo" class="filter-input">
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Diagnosis</label>
+                            <input type="text" id="casepaperDiagnosisFilter" class="filter-input" placeholder="Enter diagnosis">
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Medicine</label>
+                            <input type="text" id="casepaperMedicineFilter" class="filter-input" placeholder="Enter medicine name">
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Doctor</label>
+                            <select id="casepaperDoctorFilter" class="filter-input">
+                                <option value="">All Doctors</option>
+                                <option value="dr-smith">Dr. Smith</option>
+                                <option value="dr-johnson">Dr. Johnson</option>
+                                <option value="dr-wilson">Dr. Wilson</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label">Priority</label>
+                            <select id="casepaperPriorityFilter" class="filter-input">
+                                <option value="">All Priorities</option>
+                                <option value="normal">Normal</option>
+                                <option value="urgent">Urgent</option>
+                                <option value="follow-up">Follow-up</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex space-x-2 mt-6">
+                            <button id="searchCasepapersBtn" class="export-button flex-1">Search</button>
+                            <button id="clearCasepaperFilters" class="bg-gray-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-700 transition-colors">Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-semibold text-gray-900">Casepaper Search Results</h3>
+                            <div class="flex space-x-2">
+                                <button id="exportCasepapersCSV" class="export-button">Export CSV</button>
+                                <button id="exportCasepapersPDF" class="export-button">Export PDF</button>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="text-gray-600" id="casepaperResultsCount">Enter search criteria to find casepapers</p>
+                        </div>
+                        
+                        <div class="space-y-4" id="casepaperSearchResults">
+                            <!-- Search results will be displayed here -->
+                        </div>
+                        
+                        <div id="casepaperSearchPagination" class="flex justify-center mt-6">
+                            <!-- Pagination will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analyticsTab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Daily Appointment Volume</h3>
+                    <div id="dailyAppointmentsChart" class="w-full h-80"></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Doctor Performance</h3>
+                    <div id="doctorPerformanceChart" class="w-full h-80"></div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Medicine Usage Analysis</h3>
+                    <div id="medicineUsageChart" class="w-full h-80"></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Revenue by Doctor</h3>
+                    <div id="revenueByDoctorChart" class="w-full h-80"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        // Reports Dashboard functionality
+        class ReportsDashboard {
+            constructor() {
+                this.charts = {};
+                this.currentPage = 1;
+                this.itemsPerPage = 10;
+                this.init();
+            }
+
+            async init() {
+                this.setupEventListeners();
+                this.loadOverviewData();
+                this.initializeCharts();
+                this.loadSampleData();
+            }
+
+            setupEventListeners() {
+                // Tab switching
+                document.querySelectorAll('.tab-button').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchTab(e.target.dataset.tab);
+                    });
+                });
+
+                // Patient search
+                document.getElementById('searchPatientsBtn').addEventListener('click', () => {
+                    this.searchPatients();
+                });
+
+                document.getElementById('clearPatientFilters').addEventListener('click', () => {
+                    this.clearPatientFilters();
+                });
+
+                // Casepaper search
+                document.getElementById('searchCasepapersBtn').addEventListener('click', () => {
+                    this.searchCasepapers();
+                });
+
+                document.getElementById('clearCasepaperFilters').addEventListener('click', () => {
+                    this.clearCasepaperFilters();
+                });
+
+                // Export buttons
+                document.getElementById('exportPatientsCSV').addEventListener('click', () => {
+                    this.exportToCSV('patients');
+                });
+
+                document.getElementById('exportPatientsPDF').addEventListener('click', () => {
+                    this.exportToPDF('patients');
+                });
+
+                document.getElementById('exportCasepapersCSV').addEventListener('click', () => {
+                    this.exportToCSV('casepapers');
+                });
+
+                document.getElementById('exportCasepapersPDF').addEventListener('click', () => {
+                    this.exportToPDF('casepapers');
+                });
+            }
+
+            switchTab(tabName) {
+                // Update tab buttons
+                document.querySelectorAll('.tab-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+                // Update tab content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(`${tabName}Tab`).classList.remove('hidden');
+
+                // Resize charts when switching to analytics tab
+                if (tabName === 'analytics') {
+                    setTimeout(() => {
+                        Object.values(this.charts).forEach(chart => {
+                            if (chart) chart.resize();
+                        });
+                    }, 100);
+                }
+            }
+
+            loadOverviewData() {
+                // Animate metrics
+                const metrics = [
+                    { id: 'totalPatientsMetric', target: 1247 },
+                    { id: 'totalAppointmentsMetric', target: 3456 },
+                    { id: 'totalRevenueMetric', target: 12.4, prefix: '₹', suffix: 'L' },
+                    { id: 'avgConsultationMetric', target: 18, suffix: ' min' }
+                ];
+
+                metrics.forEach(metric => {
+                    const element = document.getElementById(metric.id);
+                    if (element) {
+                        anime({
+                            targets: { value: 0 },
+                            value: metric.target,
+                            duration: 2000,
+                            easing: 'easeOutQuart',
+                            update: function(anim) {
+                                const value = anim.animatables[0].target.value;
+                                let displayValue = '';
+                                
+                                if (metric.prefix) {
+                                    displayValue = metric.prefix + value.toFixed(1) + (metric.suffix || '');
+                                } else if (metric.suffix) {
+                                    displayValue = Math.floor(value) + metric.suffix;
+                                } else {
+                                    displayValue = Math.floor(value);
+                                }
+                                
+                                element.textContent = displayValue;
+                            }
+                        });
+                    }
+                });
+            }
+
+            initializeCharts() {
+                this.initAppointmentChart();
+                this.initRevenueChart();
+                this.initDiagnosisChart();
+                this.initDailyAppointmentsChart();
+                this.initDoctorPerformanceChart();
+                this.initMedicineUsageChart();
+                this.initRevenueByDoctorChart();
+            }
+
+            initAppointmentChart() {
+                const chartDom = document.getElementById('appointmentChart');
+                this.charts.appointment = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [{
+                        data: [120, 200, 150, 80, 70, 110, 130, 160, 140, 180, 190, 220],
+                        type: 'line',
+                        smooth: true,
+                        itemStyle: {
+                            color: '#7C3AED'
+                        },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [{
+                                    offset: 0, color: 'rgba(124, 58, 237, 0.3)'
+                                }, {
+                                    offset: 1, color: 'rgba(124, 58, 237, 0.1)'
+                                }]
+                            }
+                        }
+                    }]
+                };
+
+                this.charts.appointment.setOption(option);
+            }
+
+            initRevenueChart() {
+                const chartDom = document.getElementById('revenueChart');
+                this.charts.revenue = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [{
+                        data: [85000, 92000, 78000, 95000, 102000, 88000, 97000, 105000, 98000, 112000, 108000, 125000],
+                        type: 'bar',
+                        itemStyle: {
+                            color: '#2563EB'
+                        }
+                    }]
+                };
+
+                this.charts.revenue.setOption(option);
+            }
+
+            initDiagnosisChart() {
+                const chartDom = document.getElementById('diagnosisChart');
+                this.charts.diagnosis = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'item'
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '18',
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: [
+                            { value: 35, name: 'Hypertension', itemStyle: { color: '#7C3AED' } },
+                            { value: 28, name: 'Diabetes', itemStyle: { color: '#2563EB' } },
+                            { value: 22, name: 'Respiratory Issues', itemStyle: { color: '#059669' } },
+                            { value: 18, name: 'Arthritis', itemStyle: { color: '#D97706' } },
+                            { value: 15, name: 'Thyroid Issues', itemStyle: { color: '#DC2626' } },
+                            { value: 12, name: 'Other', itemStyle: { color: '#6B7280' } }
+                        ]
+                    }]
+                };
+
+                this.charts.diagnosis.setOption(option);
+            }
+
+            initDailyAppointmentsChart() {
+                const chartDom = document.getElementById('dailyAppointmentsChart');
+                this.charts.dailyAppointments = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [{
+                        data: [25, 32, 28, 35, 30, 20, 15],
+                        type: 'bar',
+                        itemStyle: {
+                            color: '#7C3AED'
+                        }
+                    }]
+                };
+
+                this.charts.dailyAppointments.setOption(option);
+            }
+
+            initDoctorPerformanceChart() {
+                const chartDom = document.getElementById('doctorPerformanceChart');
+                this.charts.doctorPerformance = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'shadow'
+                        }
+                    },
+                    xAxis: {
+                        type: 'value'
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: ['Dr. Wilson', 'Dr. Johnson', 'Dr. Smith']
+                    },
+                    series: [{
+                        name: 'Appointments',
+                        type: 'bar',
+                        data: [85, 92, 78],
+                        itemStyle: {
+                            color: '#2563EB'
+                        }
+                    }]
+                };
+
+                this.charts.doctorPerformance.setOption(option);
+            }
+
+            initMedicineUsageChart() {
+                const chartDom = document.getElementById('medicineUsageChart');
+                this.charts.medicineUsage = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'item'
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: '70%',
+                        data: [
+                            { value: 45, name: 'Paracetamol', itemStyle: { color: '#7C3AED' } },
+                            { value: 32, name: 'Ibuprofen', itemStyle: { color: '#2563EB' } },
+                            { value: 28, name: 'Amoxicillin', itemStyle: { color: '#059669' } },
+                            { value: 22, name: 'Cetirizine', itemStyle: { color: '#D97706' } },
+                            { value: 18, name: 'Metformin', itemStyle: { color: '#DC2626' } },
+                            { value: 15, name: 'Others', itemStyle: { color: '#6B7280' } }
+                        ],
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        }
+                    }]
+                };
+
+                this.charts.medicineUsage.setOption(option);
+            }
+
+            initRevenueByDoctorChart() {
+                const chartDom = document.getElementById('revenueByDoctorChart');
+                this.charts.revenueByDoctor = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Dr. Smith', 'Dr. Johnson', 'Dr. Wilson']
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [{
+                        data: [420000, 380000, 320000],
+                        type: 'bar',
+                        itemStyle: {
+                            color: '#059669'
+                        }
+                    }]
+                };
+
+                this.charts.revenueByDoctor.setOption(option);
+            }
+
+            loadSampleData() {
+                // Load sample data for demonstration
+                this.loadSamplePatientResults();
+                this.loadSampleCasepaperResults();
+            }
+
+            async searchPatients() {
+                const filters = {
+                    name: document.getElementById('patientNameFilter').value,
+                    phone: document.getElementById('patientPhoneFilter').value,
+                    ageMin: document.getElementById('patientAgeMin').value,
+                    ageMax: document.getElementById('patientAgeMax').value,
+                    gender: document.getElementById('patientGenderFilter').value,
+                    dateFrom: document.getElementById('patientDateFrom').value,
+                    dateTo: document.getElementById('patientDateTo').value,
+                    history: document.getElementById('patientHistoryFilter').value
+                };
+
+                try {
+                    const patients = await medFlowApp.getAllFromStore('patients');
+                    let filteredPatients = patients.filter(patient => {
+                        if (filters.name && !patient.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+                        if (filters.phone && !patient.phone.includes(filters.phone)) return false;
+                        if (filters.ageMin && patient.age < parseInt(filters.ageMin)) return false;
+                        if (filters.ageMax && patient.age > parseInt(filters.ageMax)) return false;
+                        if (filters.gender && patient.gender !== filters.gender) return false;
+                        // Add more filters as needed
+                        return true;
+                    });
+
+                    this.displayPatientResults(filteredPatients);
+                } catch (error) {
+                    console.error('Error searching patients:', error);
+                    medFlowApp.showNotification('Error searching patients', 'error');
+                }
+            }
+
+            displayPatientResults(patients) {
+                const container = document.getElementById('patientSearchResults');
+                const countElement = document.getElementById('patientResultsCount');
+
+                countElement.textContent = `Found ${patients.length} patients`;
+
+                if (patients.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <p class="text-gray-500">No patients found matching your criteria</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = patients.map(patient => `
+                    <div class="search-result">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                <span class="text-lg font-bold text-purple-600">${patient.name.charAt(0)}</span>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-gray-900">${patient.name}</h4>
+                                <p class="text-sm text-gray-600">${patient.age} years • ${patient.gender}</p>
+                                <p class="text-sm text-gray-500">Phone: ${patient.phone}</p>
+                                <p class="text-sm text-gray-500">Email: ${patient.email || 'Not provided'}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs text-gray-500">Registered</p>
+                                <p class="text-sm text-gray-700">${medFlowApp.formatDate(patient.registrationDate)}</p>
+                                ${patient.medicalHistory && patient.medicalHistory.length > 0 ? 
+                                    `<p class="text-xs text-gray-500 mt-1">${patient.medicalHistory.length} conditions</p>` : 
+                                    '<p class="text-xs text-gray-500 mt-1">No conditions</p>'
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            loadSamplePatientResults() {
+                const samplePatients = [
+                    {
+                        id: 1,
+                        name: 'Rajesh Kumar',
+                        age: 45,
+                        gender: 'Male',
+                        phone: '9876543210',
+                        email: 'rajesh.kumar@email.com',
+                        address: '123 Main St, Mumbai',
+                        registrationDate: new Date().toISOString(),
+                        medicalHistory: ['Hypertension', 'Diabetes Type 2']
+                    },
+                    {
+                        id: 2,
+                        name: 'Priya Sharma',
+                        age: 32,
+                        gender: 'Female',
+                        phone: '9123456789',
+                        email: 'priya.sharma@email.com',
+                        address: '456 Park Ave, Mumbai',
+                        registrationDate: new Date().toISOString(),
+                        medicalHistory: ['Asthma', 'Allergies']
+                    }
+                ];
+
+                this.displayPatientResults(samplePatients);
+            }
+
+            async searchCasepapers() {
+                const filters = {
+                    patientName: document.getElementById('casepaperPatientFilter').value,
+                    dateFrom: document.getElementById('casepaperDateFrom').value,
+                    dateTo: document.getElementById('casepaperDateTo').value,
+                    diagnosis: document.getElementById('casepaperDiagnosisFilter').value,
+                    medicine: document.getElementById('casepaperMedicineFilter').value,
+                    doctor: document.getElementById('casepaperDoctorFilter').value,
+                    priority: document.getElementById('casepaperPriorityFilter').value
+                };
+
+                try {
+                    const casepapers = await medFlowApp.getAllFromStore('casepapers');
+                    const patients = await medFlowApp.getAllFromStore('patients');
+                    
+                    let filteredCasepapers = casepapers.filter(casepaper => {
+                        const patient = patients.find(p => p.id === casepaper.patientId);
+                        
+                        if (filters.patientName && patient && !patient.name.toLowerCase().includes(filters.patientName.toLowerCase())) return false;
+                        if (filters.diagnosis && !casepaper.diagnosis.toLowerCase().includes(filters.diagnosis.toLowerCase())) return false;
+                        if (filters.doctor && casepaper.doctor !== filters.doctor) return false;
+                        if (filters.priority && casepaper.priority !== filters.priority) return false;
+                        // Add more filters as needed
+                        return true;
+                    });
+
+                    this.displayCasepaperResults(filteredCasepapers, patients);
+                } catch (error) {
+                    console.error('Error searching casepapers:', error);
+                    medFlowApp.showNotification('Error searching casepapers', 'error');
+                }
+            }
+
+            displayCasepaperResults(casepapers, patients) {
+                const container = document.getElementById('casepaperSearchResults');
+                const countElement = document.getElementById('casepaperResultsCount');
+
+                countElement.textContent = `Found ${casepapers.length} casepapers`;
+
+                if (casepapers.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <p class="text-gray-500">No casepapers found matching your criteria</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = casepapers.map(casepaper => {
+                    const patient = patients.find(p => p.id === casepaper.patientId);
+                    return `
+                        <div class="search-result">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <h4 class="font-semibold text-gray-900">${casepaper.diagnosis}</h4>
+                                    <p class="text-sm text-gray-600">Patient: ${patient ? patient.name : 'Unknown'}</p>
+                                    <p class="text-sm text-gray-500">Doctor: ${casepaper.doctor}</p>
+                                    <p class="text-sm text-gray-500">Date: ${medFlowApp.formatDate(casepaper.date)}</p>
+                                    ${casepaper.medicines && casepaper.medicines.length > 0 ? 
+                                        `<p class="text-xs text-gray-500 mt-2">${casepaper.medicines.length} medicines prescribed</p>` : 
+                                        '<p class="text-xs text-gray-500 mt-2">No medicines prescribed</p>'
+                                    }
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-block px-2 py-1 text-xs rounded ${
+                                        casepaper.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                                        casepaper.priority === 'follow-up' ? 'bg-yellow-100 text-yellow-800' :
+                                        'bg-green-100 text-green-800'
+                                    }">
+                                        ${casepaper.priority || 'normal'}
+                                    </span>
+                                    <p class="text-xs text-gray-500 mt-1">${medFlowApp.formatDate(casepaper.createdAt)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            loadSampleCasepaperResults() {
+                const sampleCasepapers = [
+                    {
+                        id: 1,
+                        patientId: 1,
+                        diagnosis: 'Hypertension Management',
+                        doctor: 'Dr. Smith',
+                        date: new Date().toISOString(),
+                        priority: 'normal',
+                        medicines: [{ name: 'Amlodipine', potency: '5mg' }],
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: 2,
+                        patientId: 2,
+                        diagnosis: 'Asthma Follow-up',
+                        doctor: 'Dr. Johnson',
+                        date: new Date().toISOString(),
+                        priority: 'follow-up',
+                        medicines: [{ name: 'Salbutamol', potency: '100mcg' }],
+                        createdAt: new Date().toISOString()
+                    }
+                ];
+
+                const samplePatients = [
+                    { id: 1, name: 'Rajesh Kumar' },
+                    { id: 2, name: 'Priya Sharma' }
+                ];
+
+                this.displayCasepaperResults(sampleCasepapers, samplePatients);
+            }
+
+            clearPatientFilters() {
+                document.getElementById('patientNameFilter').value = '';
+                document.getElementById('patientPhoneFilter').value = '';
+                document.getElementById('patientAgeMin').value = '';
+                document.getElementById('patientAgeMax').value = '';
+                document.getElementById('patientGenderFilter').value = '';
+                document.getElementById('patientDateFrom').value = '';
+                document.getElementById('patientDateTo').value = '';
+                document.getElementById('patientHistoryFilter').value = '';
+                
+                document.getElementById('patientSearchResults').innerHTML = `
+                    <div class="text-center py-12">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <p class="text-gray-500">Enter search criteria to find patients</p>
+                    </div>
+                `;
+                document.getElementById('patientResultsCount').textContent = 'Enter search criteria to find patients';
+            }
+
+            clearCasepaperFilters() {
+                document.getElementById('casepaperPatientFilter').value = '';
+                document.getElementById('casepaperDateFrom').value = '';
+                document.getElementById('casepaperDateTo').value = '';
+                document.getElementById('casepaperDiagnosisFilter').value = '';
+                document.getElementById('casepaperMedicineFilter').value = '';
+                document.getElementById('casepaperDoctorFilter').value = '';
+                document.getElementById('casepaperPriorityFilter').value = '';
+                
+                document.getElementById('casepaperSearchResults').innerHTML = `
+                    <div class="text-center py-12">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="text-gray-500">Enter search criteria to find casepapers</p>
+                    </div>
+                `;
+                document.getElementById('casepaperResultsCount').textContent = 'Enter search criteria to find casepapers';
+            }
+
+            exportToCSV(type) {
+                medFlowApp.showNotification(`Exporting ${type} to CSV...`, 'info');
+                // Implement CSV export logic here
+            }
+
+            exportToPDF(type) {
+                medFlowApp.showNotification(`Exporting ${type} to PDF...`, 'info');
+                // Implement PDF export logic here
+            }
+        }
+
+        // Initialize Reports Dashboard
+        let reportsDashboard;
+        document.addEventListener('DOMContentLoaded', () => {
+            reportsDashboard = new ReportsDashboard();
+        });
+    </script>
+</body>
+</html>

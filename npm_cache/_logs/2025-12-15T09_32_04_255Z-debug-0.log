@@ -1,0 +1,18 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.6.2
+2 info using node@v24.11.1
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\D Desktop\Homeopathy  HMS\medflow-next\.npmrc
+5 silly config load:file:C:\Users\abhis\.npmrc
+6 silly config load:file:C:\Users\abhis\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm exec next typegen
+8 verbose argv "exec" "next" "--" "typegen"
+9 verbose logfile logs-max:10 dir:D:\D Desktop\Homeopathy  HMS\npm_cache\_logs\2025-12-15T09_32_04_255Z-
+10 verbose logfile D:\D Desktop\Homeopathy  HMS\npm_cache\_logs\2025-12-15T09_32_04_255Z-debug-0.log
+11 silly logfile done cleaning log files
+12 verbose cwd D:\D Desktop\Homeopathy  HMS\medflow-next
+13 verbose os Windows_NT 10.0.26200
+14 verbose node v24.11.1
+15 verbose npm  v11.6.2
+16 verbose exit 0
+17 info ok

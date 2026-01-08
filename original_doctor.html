@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - MedFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link href="https://unpkg.com/splitting@1.0.6/dist/splitting.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563EB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MedFlow Doctor">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .status-badge {
+            @apply px-3 py-1 rounded-full text-xs font-medium;
+        }
+        
+        .status-waiting { @apply bg-yellow-100 text-yellow-800; }
+        .status-in-progress { @apply bg-blue-100 text-blue-800; }
+        .status-completed { @apply bg-green-100 text-green-800; }
+        .status-cancelled { @apply bg-red-100 text-red-800; }
+        
+        .appointment-row {
+            @apply hover:bg-gray-50 transition-colors cursor-pointer;
+        }
+        
+        .appointment-row.selected {
+            @apply bg-blue-50 border-blue-200;
+        }
+        
+        .sidebar {
+            @apply fixed inset-y-0 right-0 w-96 bg-white shadow-xl transform transition-transform duration-300 ease-in-out z-40;
+        }
+        
+        .sidebar.hidden {
+            @apply translate-x-full;
+        }
+        
+        .modal-overlay {
+            @apply fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center;
+        }
+        
+        .modal {
+            @apply bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto;
+        }
+        
+        .medicine-input {
+            @apply border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+        }
+        
+        .casepaper-timeline {
+            @apply relative pl-8;
+        }
+        
+        .casepaper-timeline::before {
+            content: '';
+            @apply absolute left-3 top-0 bottom-0 w-0.5 bg-gray-200;
+        }
+        
+        .timeline-item {
+            @apply relative mb-6;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            @apply absolute left-[-22px] top-2 w-4 h-4 bg-blue-500 rounded-full border-2 border-white;
+        }
+        
+        .voice-recording {
+            @apply bg-red-500 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-red-600 transition-colors;
+        }
+        
+        .voice-recording.recording {
+            @apply bg-red-600 animate-pulse;
+        }
+        
+        .prescription-preview {
+            @apply bg-white border-2 border-gray-200 rounded-lg p-6 font-mono text-sm;
+        }
+        
+        .doctor-header {
+            background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-blue-600">MedFlow</h1>
+                    </div>
+                    <div class="hidden md:block ml-10">
+                        <div class="flex items-baseline space-x-4">
+                            <a href="index.html" class="text-gray-600 hover:text-blue-600 transition-colors">Dashboard</a>
+                            <a href="doctor.html" class="text-blue-600 font-medium">Doctor</a>
+                            <a href="reception.html" class="text-gray-600 hover:text-blue-600 transition-colors">Reception</a>
+                            <a href="reports.html" class="text-gray-600 hover:text-blue-600 transition-colors">Reports</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center text-sm text-gray-600">
+                        <span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                        Dr. Smith - Online
+                    </div>
+                    <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                        Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Doctor Header -->
+    <header class="doctor-header text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-3xl font-bold mb-2">Dr. Sarah Smith</h2>
+                    <p class="text-blue-100">General Physician • 15 years experience</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-2xl font-bold mb-1" id="todayCount">12</div>
+                    <div class="text-blue-100">Today's Appointments</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Appointments List -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-semibold text-gray-900">Today's Appointments</h3>
+                            <div class="flex space-x-2">
+                                <button class="filter-btn active px-3 py-1 rounded-lg text-sm font-medium bg-blue-100 text-blue-700" data-filter="all">
+                                    All
+                                </button>
+                                <button class="filter-btn px-3 py-1 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100" data-filter="waiting">
+                                    Waiting
+                                </button>
+                                <button class="filter-btn px-3 py-1 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100" data-filter="completed">
+                                    Completed
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Patient</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Age</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Complaint</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="appointmentsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Appointments will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions & Stats -->
+            <div class="space-y-6">
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                    <div class="space-y-3">
+                        <button id="newCasepaperBtn" class="w-full bg-blue-600 text-white px-4 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            New Casepaper
+                        </button>
+                        <button class="w-full bg-green-600 text-white px-4 py-3 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            View Prescriptions
+                        </button>
+                        <button class="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-medium hover:bg-purple-700 transition-colors flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            Schedule Follow-up
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Today's Stats -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Today's Stats</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Completed</span>
+                            <span class="font-semibold text-green-600" id="completedCount">8</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">In Progress</span>
+                            <span class="font-semibold text-blue-600" id="inProgressCount">2</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Waiting</span>
+                            <span class="font-semibold text-yellow-600" id="waitingCount">2</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Avg. Consultation</span>
+                            <span class="font-semibold text-gray-900" id="avgConsultation">15 min</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                    <div class="space-y-3" id="recentActivity">
+                        <!-- Recent activity items will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Details Sidebar -->
+    <div class="sidebar hidden" id="patientSidebar">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-900">Patient Details</h3>
+                <button id="closeSidebar" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <div class="p-6" id="patientDetails">
+            <!-- Patient details will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Casepaper Modal -->
+    <div class="modal-overlay hidden" id="casepaperModal">
+        <div class="modal">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-gray-900">New Casepaper</h3>
+                    <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <form id="casepaperForm" class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Patient</label>
+                        <select id="patientSelect" class="medicine-input w-full" required>
+                            <option value="">Select Patient</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                        <input type="date" id="casepaperDate" class="medicine-input w-full" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Chief Complaint</label>
+                    <textarea id="chiefComplaint" rows="3" class="medicine-input w-full" placeholder="Describe the main complaint..." required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Diagnosis</label>
+                    <textarea id="diagnosis" rows="2" class="medicine-input w-full" placeholder="Enter diagnosis..." required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-4">Medicines Prescribed</label>
+                    <div id="medicinesList" class="space-y-3">
+                        <div class="medicine-row grid grid-cols-12 gap-3 items-center">
+                            <div class="col-span-4">
+                                <input type="text" class="medicine-input w-full" placeholder="Medicine name" required>
+                            </div>
+                            <div class="col-span-2">
+                                <input type="text" class="medicine-input w-full" placeholder="Potency" required>
+                            </div>
+                            <div class="col-span-3">
+                                <input type="text" class="medicine-input w-full" placeholder="Dosage" required>
+                            </div>
+                            <div class="col-span-2">
+                                <input type="text" class="medicine-input w-full" placeholder="Duration" required>
+                            </div>
+                            <div class="col-span-1">
+                                <button type="button" class="text-red-500 hover:text-red-700" onclick="removeMedicineRow(this)">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="addMedicineBtn" class="mt-3 text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        Add Medicine
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Doctor's Notes</label>
+                    <div class="flex space-x-2 mb-2">
+                        <button type="button" id="voiceNotesBtn" class="voice-recording">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                            <span>Voice Notes</span>
+                        </button>
+                    </div>
+                    <textarea id="doctorNotes" rows="4" class="medicine-input w-full" placeholder="Additional notes and observations..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Follow-up Date</label>
+                        <input type="date" id="followupDate" class="medicine-input w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                        <select id="priority" class="medicine-input w-full">
+                            <option value="normal">Normal</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="follow-up">Follow-up Required</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+                    <button type="button" id="previewBtn" class="bg-gray-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-gray-700 transition-colors">
+                        Preview
+                    </button>
+                    <button type="button" id="saveDraftBtn" class="bg-yellow-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors">
+                        Save Draft
+                    </button>
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                        Save & Print
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal-overlay hidden" id="previewModal">
+        <div class="modal">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-gray-900">Prescription Preview</h3>
+                    <button id="closePreviewModal" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="prescriptionPreview" class="prescription-preview">
+                    <!-- Prescription content will be generated here -->
+                </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button id="printPrescription" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                        Print Prescription
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        // Doctor Dashboard specific functionality
+        class DoctorDashboard {
+            constructor() {
+                this.selectedAppointment = null;
+                this.currentPatient = null;
+                this.isRecording = false;
+                this.init();
+            }
+
+            async init() {
+                await this.loadAppointments();
+                this.setupEventListeners();
+                this.updateStats();
+                this.loadRecentActivity();
+                this.loadPatientsForSelect();
+            }
+
+            async loadAppointments() {
+                try {
+                    const appointments = await medFlowApp.getAllFromStore('appointments');
+                    const patients = await medFlowApp.getAllFromStore('patients');
+                    
+                    const tableBody = document.getElementById('appointmentsTable');
+                    tableBody.innerHTML = '';
+
+                    appointments.forEach(appointment => {
+                        const patient = patients.find(p => p.id === appointment.patientId);
+                        if (!patient) return;
+
+                        const row = document.createElement('tr');
+                        row.className = 'appointment-row';
+                        row.dataset.appointmentId = appointment.id;
+                        
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                ${medFlowApp.formatTime(appointment.time)}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                ${patient.name}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                ${patient.age}y
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                ${appointment.complaint}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="status-badge status-${appointment.status}">
+                                    ${appointment.status.replace('-', ' ')}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-blue-600 hover:text-blue-900 mr-3" onclick="doctorDashboard.viewPatientDetails(${appointment.patientId})">
+                                    View
+                                </button>
+                                <button class="text-green-600 hover:text-green-900" onclick="doctorDashboard.updateStatus(${appointment.id}, 'completed')">
+                                    Complete
+                                </button>
+                            </td>
+                        `;
+                        
+                        tableBody.appendChild(row);
+                    });
+                } catch (error) {
+                    console.error('Error loading appointments:', error);
+                }
+            }
+
+            async loadPatientsForSelect() {
+                try {
+                    const patients = await medFlowApp.getAllFromStore('patients');
+                    const select = document.getElementById('patientSelect');
+                    
+                    select.innerHTML = '<option value="">Select Patient</option>';
+                    patients.forEach(patient => {
+                        const option = document.createElement('option');
+                        option.value = patient.id;
+                        option.textContent = `${patient.name} (${patient.age}y)`;
+                        select.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading patients:', error);
+                }
+            }
+
+            setupEventListeners() {
+                // Filter buttons
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.filter-btn').forEach(b => {
+                            b.classList.remove('active', 'bg-blue-100', 'text-blue-700');
+                            b.classList.add('text-gray-600');
+                        });
+                        e.target.classList.add('active', 'bg-blue-100', 'text-blue-700');
+                        e.target.classList.remove('text-gray-600');
+                        this.filterAppointments(e.target.dataset.filter);
+                    });
+                });
+
+                // Modal controls
+                document.getElementById('newCasepaperBtn').addEventListener('click', () => {
+                    this.openCasepaperModal();
+                });
+
+                document.getElementById('closeModal').addEventListener('click', () => {
+                    this.closeCasepaperModal();
+                });
+
+                document.getElementById('closeSidebar').addEventListener('click', () => {
+                    this.closePatientSidebar();
+                });
+
+                // Casepaper form
+                document.getElementById('addMedicineBtn').addEventListener('click', () => {
+                    this.addMedicineRow();
+                });
+
+                document.getElementById('casepaperForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveCasepaper();
+                });
+
+                document.getElementById('previewBtn').addEventListener('click', () => {
+                    this.previewPrescription();
+                });
+
+                document.getElementById('saveDraftBtn').addEventListener('click', () => {
+                    this.saveDraft();
+                });
+
+                // Voice recording
+                document.getElementById('voiceNotesBtn').addEventListener('click', () => {
+                    this.toggleVoiceRecording();
+                });
+
+                // Preview modal
+                document.getElementById('closePreviewModal').addEventListener('click', () => {
+                    this.closePreviewModal();
+                });
+
+                document.getElementById('printPrescription').addEventListener('click', () => {
+                    this.printPrescription();
+                });
+
+                // Set today's date as default
+                document.getElementById('casepaperDate').valueAsDate = new Date();
+            }
+
+            filterAppointments(filter) {
+                const rows = document.querySelectorAll('.appointment-row');
+                rows.forEach(row => {
+                    const status = row.querySelector('.status-badge').textContent.trim().toLowerCase().replace(' ', '-');
+                    if (filter === 'all' || status === filter) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }
+
+            async viewPatientDetails(patientId) {
+                try {
+                    const patient = await medFlowApp.getFromStore('patients', patientId);
+                    if (!patient) return;
+
+                    this.currentPatient = patient;
+                    this.openPatientSidebar(patient);
+                } catch (error) {
+                    console.error('Error loading patient details:', error);
+                }
+            }
+
+            openPatientSidebar(patient) {
+                const sidebar = document.getElementById('patientSidebar');
+                const detailsContainer = document.getElementById('patientDetails');
+
+                detailsContainer.innerHTML = `
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-2xl font-bold text-blue-600">${patient.name.charAt(0)}</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900">${patient.name}</h3>
+                        <p class="text-gray-600">${patient.age} years old • ${patient.gender}</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-2">Contact Information</h4>
+                            <p class="text-sm text-gray-600">Phone: ${patient.phone}</p>
+                            <p class="text-sm text-gray-600">Email: ${patient.email}</p>
+                            <p class="text-sm text-gray-600">Address: ${patient.address}</p>
+                        </div>
+
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-2">Medical History</h4>
+                            ${patient.medicalHistory && patient.medicalHistory.length > 0 ? 
+                                `<div class="space-y-1">
+                                    ${patient.medicalHistory.map(condition => 
+                                        `<span class="inline-block bg-red-100 text-red-800 text-xs px-2 py-1 rounded">${condition}</span>`
+                                    ).join(' ')}
+                                </div>` :
+                                '<p class="text-sm text-gray-500">No medical history recorded</p>'
+                            }
+                        </div>
+
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-2">Recent Casepapers</h4>
+                            <div class="casepaper-timeline">
+                                <div class="timeline-item">
+                                    <div class="text-sm">
+                                        <div class="font-medium text-gray-900">Regular Checkup</div>
+                                        <div class="text-gray-500">${medFlowApp.formatDate(new Date().toISOString())}</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="text-sm">
+                                        <div class="font-medium text-gray-900">Blood Pressure Monitoring</div>
+                                        <div class="text-gray-500">${medFlowApp.formatDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-200">
+                            <button class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors" onclick="doctorDashboard.openCasepaperModal(${patient.id})">
+                                Create New Casepaper
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                sidebar.classList.remove('hidden');
+            }
+
+            closePatientSidebar() {
+                const sidebar = document.getElementById('patientSidebar');
+                sidebar.classList.add('hidden');
+            }
+
+            openCasepaperModal(patientId = null) {
+                const modal = document.getElementById('casepaperModal');
+                modal.classList.remove('hidden');
+
+                if (patientId) {
+                    document.getElementById('patientSelect').value = patientId;
+                }
+            }
+
+            closeCasepaperModal() {
+                const modal = document.getElementById('casepaperModal');
+                modal.classList.add('hidden');
+                document.getElementById('casepaperForm').reset();
+            }
+
+            addMedicineRow() {
+                const medicinesList = document.getElementById('medicinesList');
+                const newRow = document.createElement('div');
+                newRow.className = 'medicine-row grid grid-cols-12 gap-3 items-center';
+                newRow.innerHTML = `
+                    <div class="col-span-4">
+                        <input type="text" class="medicine-input w-full" placeholder="Medicine name" required>
+                    </div>
+                    <div class="col-span-2">
+                        <input type="text" class="medicine-input w-full" placeholder="Potency" required>
+                    </div>
+                    <div class="col-span-3">
+                        <input type="text" class="medicine-input w-full" placeholder="Dosage" required>
+                    </div>
+                    <div class="col-span-2">
+                        <input type="text" class="medicine-input w-full" placeholder="Duration" required>
+                    </div>
+                    <div class="col-span-1">
+                        <button type="button" class="text-red-500 hover:text-red-700" onclick="removeMedicineRow(this)">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                medicinesList.appendChild(newRow);
+            }
+
+            toggleVoiceRecording() {
+                const btn = document.getElementById('voiceNotesBtn');
+                if (this.isRecording) {
+                    this.isRecording = false;
+                    btn.classList.remove('recording');
+                    btn.querySelector('span').textContent = 'Voice Notes';
+                    medFlowApp.showNotification('Voice recording stopped', 'info');
+                } else {
+                    this.isRecording = true;
+                    btn.classList.add('recording');
+                    btn.querySelector('span').textContent = 'Recording...';
+                    medFlowApp.showNotification('Voice recording started', 'success');
+                }
+            }
+
+            async saveCasepaper() {
+                try {
+                    const formData = new FormData(document.getElementById('casepaperForm'));
+                    const casepaperData = {
+                        patientId: parseInt(document.getElementById('patientSelect').value),
+                        date: document.getElementById('casepaperDate').value,
+                        chiefComplaint: document.getElementById('chiefComplaint').value,
+                        diagnosis: document.getElementById('diagnosis').value,
+                        doctorNotes: document.getElementById('doctorNotes').value,
+                        followupDate: document.getElementById('followupDate').value,
+                        priority: document.getElementById('priority').value,
+                        medicines: this.getMedicinesData(),
+                        doctor: 'Dr. Smith',
+                        createdAt: new Date().toISOString()
+                    };
+
+                    await medFlowApp.addToStore('casepapers', casepaperData);
+                    medFlowApp.showNotification('Casepaper saved successfully', 'success');
+                    this.closeCasepaperModal();
+                } catch (error) {
+                    console.error('Error saving casepaper:', error);
+                    medFlowApp.showNotification('Error saving casepaper', 'error');
+                }
+            }
+
+            getMedicinesData() {
+                const medicineRows = document.querySelectorAll('.medicine-row');
+                const medicines = [];
+                
+                medicineRows.forEach(row => {
+                    const inputs = row.querySelectorAll('input');
+                    if (inputs[0].value) {
+                        medicines.push({
+                            name: inputs[0].value,
+                            potency: inputs[1].value,
+                            dosage: inputs[2].value,
+                            duration: inputs[3].value
+                        });
+                    }
+                });
+                
+                return medicines;
+            }
+
+            saveDraft() {
+                medFlowApp.showNotification('Draft saved', 'info');
+            }
+
+            previewPrescription() {
+                const modal = document.getElementById('previewModal');
+                const preview = document.getElementById('prescriptionPreview');
+                
+                const patientName = document.getElementById('patientSelect').selectedOptions[0]?.textContent || 'Patient Name';
+                const diagnosis = document.getElementById('diagnosis').value || 'Diagnosis';
+                const medicines = this.getMedicinesData();
+                
+                preview.innerHTML = `
+                    <div class="text-center mb-6">
+                        <h2 class="text-xl font-bold">Dr. Sarah Smith</h2>
+                        <p class="text-sm text-gray-600">General Physician</p>
+                        <p class="text-sm text-gray-600">MedFlow Clinic</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <p><strong>Patient:</strong> ${patientName}</p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                        <p><strong>Diagnosis:</strong> ${diagnosis}</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h3 class="font-bold mb-3">Rx</h3>
+                        ${medicines.map((med, index) => `
+                            <div class="mb-2">
+                                ${index + 1}. ${med.name} ${med.potency}
+                                <br>Dosage: ${med.dosage}
+                                <br>Duration: ${med.duration}
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div class="text-center text-xs text-gray-500 mt-8">
+                        This is a computer-generated prescription
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+            }
+
+            closePreviewModal() {
+                const modal = document.getElementById('previewModal');
+                modal.classList.add('hidden');
+            }
+
+            printPrescription() {
+                medFlowApp.showNotification('Printing prescription...', 'info');
+                window.print();
+            }
+
+            updateStats() {
+                const appointments = document.querySelectorAll('.appointment-row');
+                let completed = 0, inProgress = 0, waiting = 0;
+                
+                appointments.forEach(row => {
+                    const status = row.querySelector('.status-badge').textContent.trim().toLowerCase();
+                    if (status.includes('completed')) completed++;
+                    else if (status.includes('progress')) inProgress++;
+                    else if (status.includes('waiting')) waiting++;
+                });
+                
+                document.getElementById('completedCount').textContent = completed;
+                document.getElementById('inProgressCount').textContent = inProgress;
+                document.getElementById('waitingCount').textContent = waiting;
+                document.getElementById('todayCount').textContent = appointments.length;
+            }
+
+            loadRecentActivity() {
+                const activities = [
+                    { text: 'Completed consultation for Rajesh Kumar', time: '2 min ago', type: 'success' },
+                    { text: 'New appointment scheduled', time: '15 min ago', type: 'info' },
+                    { text: 'Prescription printed for Priya Sharma', time: '1 hour ago', type: 'info' }
+                ];
+                
+                const container = document.getElementById('recentActivity');
+                container.innerHTML = activities.map(activity => `
+                    <div class="flex items-start space-x-3">
+                        <div class="w-2 h-2 bg-${activity.type === 'success' ? 'green' : 'blue'}-500 rounded-full mt-2"></div>
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-900">${activity.text}</p>
+                            <p class="text-xs text-gray-500">${activity.time}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            async updateStatus(appointmentId, newStatus) {
+                try {
+                    // Update appointment status in database
+                    medFlowApp.showNotification(`Appointment marked as ${newStatus}`, 'success');
+                    await this.loadAppointments();
+                    this.updateStats();
+                } catch (error) {
+                    console.error('Error updating status:', error);
+                    medFlowApp.showNotification('Error updating appointment status', 'error');
+                }
+            }
+        }
+
+        // Global function to remove medicine row
+        function removeMedicineRow(button) {
+            const row = button.closest('.medicine-row');
+            const rows = document.querySelectorAll('.medicine-row');
+            if (rows.length > 1) {
+                row.remove();
+            }
+        }
+
+        // Initialize Doctor Dashboard
+        let doctorDashboard;
+        document.addEventListener('DOMContentLoaded', () => {
+            doctorDashboard = new DoctorDashboard();
+        });
+    </script>
+</body>
+</html>
