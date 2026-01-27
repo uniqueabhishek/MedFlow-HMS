@@ -490,6 +490,15 @@ function PatientRegistrationForm({
 }) {
     const [state, formAction, isPending] = useActionState(createPatientAndCasepaper, initialState);
 
+    // Time Validation State
+    const [selectedDateVal, setSelectedDateVal] = useState(getSafeDateValue());
+    const [selectedHour, setSelectedHour] = useState(new Date().getHours().toString().padStart(2, '0'));
+
+    // Check if selected date is today to apply time restrictions
+    const isToday = selectedDateVal === getSafeDateValue();
+    const currentHour = new Date().getHours();
+    const currentMinute = new Date().getMinutes();
+
     // Local ephemeral state for search
     const [searchQuery, setSearchQuery] = useState('');
     const [searchStatus, setSearchStatus] = useState<SearchStatus>('idle');
@@ -820,8 +829,10 @@ function PatientRegistrationForm({
                                             name="appointmentDate"
                                             type="date"
                                             required
-                                            defaultValue={new Date().toISOString().split('T')[0]}
-                                            min={new Date().toISOString().split('T')[0]}
+                                            defaultValue={getSafeDateValue()}
+                                            min={getSafeDateValue()}
+                                            onChange={(e) => setSelectedDateVal(e.target.value)}
+                                            onClick={(e) => e.currentTarget.showPicker()}
                                             className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
                                         />
                                     </div>
@@ -833,12 +844,17 @@ function PatientRegistrationForm({
                                                 required
                                                 className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
                                                 defaultValue={new Date().getHours().toString().padStart(2, '0')}
+                                                onChange={(e) => setSelectedHour(e.target.value)}
                                             >
-                                                {Array.from({ length: 24 }, (_, i) => (
-                                                    <option key={i} value={i.toString().padStart(2, '0')}>
-                                                        {i.toString().padStart(2, '0')}
-                                                    </option>
-                                                ))}
+                                                {Array.from({ length: 24 }, (_, i) => {
+                                                    const hour = i.toString().padStart(2, '0');
+                                                    const isPastHour = isToday && i < currentHour;
+                                                    return (
+                                                        <option key={i} value={hour} disabled={isPastHour} className={isPastHour ? 'bg-gray-100 text-gray-400' : ''}>
+                                                            {hour}
+                                                        </option>
+                                                    );
+                                                })}
                                             </select>
                                             <select
                                                 name="appointmentMinute"
@@ -846,9 +862,14 @@ function PatientRegistrationForm({
                                                 className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
                                                 defaultValue="00"
                                             >
-                                                {['00', '15', '30', '45'].map(min => (
-                                                    <option key={min} value={min}>{min}</option>
-                                                ))}
+                                                {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(min => {
+                                                    const isPastMinute = isToday && parseInt(selectedHour) === currentHour && parseInt(min) < currentMinute;
+                                                    return (
+                                                        <option key={min} value={min} disabled={isPastMinute} className={isPastMinute ? 'bg-gray-100 text-gray-400' : ''}>
+                                                            {min}
+                                                        </option>
+                                                    );
+                                                })}
                                             </select>
                                         </div>
                                     </div>
@@ -943,6 +964,15 @@ function RescheduleModal({
 }) {
     const [rescheduleState, rescheduleAction, isReschedulePending] = useActionState(rescheduleAppointmentAction, initialBookingState);
 
+    // Time Validation State
+    const [selectedDateVal, setSelectedDateVal] = React.useState(getSafeDateValue(editingAppointment.date));
+    const [selectedHour, setSelectedHour] = React.useState(getSafeTimeValue(editingAppointment.date).split(':')[0]);
+
+    // Check if selected date is today to apply time restrictions
+    const isToday = selectedDateVal === getSafeDateValue();
+    const currentHour = new Date().getHours();
+    const currentMinute = new Date().getMinutes();
+
     // Effect to close on success
     React.useEffect(() => {
         if (rescheduleState.success) {
@@ -979,9 +1009,11 @@ function RescheduleModal({
                                     name="date"
                                     type="date"
                                     className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
-                                    defaultValue={getSafeDateValue(editingAppointment.date)}
+                                    defaultValue={selectedDateVal}
                                     min={new Date().toISOString().split('T')[0]}
                                     required
+                                    onClick={(e) => e.currentTarget.showPicker()}
+                                    onChange={(e) => setSelectedDateVal(e.target.value)}
                                 />
                             </div>
                             <div>
@@ -991,13 +1023,18 @@ function RescheduleModal({
                                         name="hour"
                                         required
                                         className="w-full border border-gray-300 rounded-lg px-3 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
-                                        defaultValue={getSafeTimeValue(editingAppointment.date).split(':')[0]}
+                                        defaultValue={selectedHour}
+                                        onChange={(e) => setSelectedHour(e.target.value)}
                                     >
-                                        {Array.from({ length: 24 }, (_, i) => (
-                                            <option key={i} value={i.toString().padStart(2, '0')}>
-                                                {i.toString().padStart(2, '0')}
-                                            </option>
-                                        ))}
+                                        {Array.from({ length: 24 }, (_, i) => {
+                                            const hour = i.toString().padStart(2, '0');
+                                            const isPastHour = isToday && i < currentHour;
+                                            return (
+                                                <option key={i} value={hour} disabled={isPastHour} className={isPastHour ? 'bg-gray-100 text-gray-400' : ''}>
+                                                    {hour}
+                                                </option>
+                                            );
+                                        })}
                                     </select>
                                     <select
                                         name="minute"
@@ -1005,9 +1042,14 @@ function RescheduleModal({
                                         className="w-full border border-gray-300 rounded-lg px-3 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
                                         defaultValue={getSafeTimeValue(editingAppointment.date).split(':')[1]}
                                     >
-                                        {['00', '15', '30', '45'].map(min => (
-                                            <option key={min} value={min}>{min}</option>
-                                        ))}
+                                        {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(min => {
+                                            const isPastMinute = isToday && parseInt(selectedHour) === currentHour && parseInt(min) < currentMinute;
+                                            return (
+                                                <option key={min} value={min} disabled={isPastMinute} className={isPastMinute ? 'bg-gray-100 text-gray-400' : ''}>
+                                                    {min}
+                                                </option>
+                                            );
+                                        })}
                                     </select>
                                 </div>
                             </div>

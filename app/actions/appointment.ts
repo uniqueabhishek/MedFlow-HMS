@@ -202,7 +202,7 @@ export async function rescheduleAppointmentAction(prevState: AppointmentState | 
 
     return rescheduleAppointment(appointmentId, new Date(`${dateStr}T${timeStr}`)).then(res => ({
         success: res.success,
-        message: res.success ? 'Appointment rescheduled' : 'Failed to reschedule'
+        message: res.message // Forward the actual message
     }));
 }
 
@@ -231,6 +231,27 @@ export async function rescheduleAppointment(appointmentId: string, newDate: Date
 
         if (existingAppointment.patient?.deletedAt) {
             return { success: false, message: 'Cannot reschedule - patient record deleted' };
+        }
+
+
+        console.log(`Rescheduling Appt ${appointmentId} to ${newDate.toISOString()}`);
+
+        // Check for double booking (exact time match) for the SAME DOCTOR
+        const exactMatch = await prisma.appointment.findFirst({
+            where: {
+                date: newDate,
+                doctor: existingAppointment.doctor,
+                status: {
+                    not: 'CANCELLED'
+                },
+                deletedAt: null,
+                id: { not: appointmentId } // Exclude itself
+            }
+        })
+
+        if (exactMatch) {
+            console.log(`Double booking detected with Appt ${exactMatch.id}`);
+            return { success: false, message: 'This time slot is already booked.' }
         }
 
         // Check for conflicting appointments

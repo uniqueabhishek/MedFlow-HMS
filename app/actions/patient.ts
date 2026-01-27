@@ -192,6 +192,22 @@ export async function createPatientAndCasepaper(prevState: ActionState | null, f
       return { success: false, message: 'Invalid appointment date or time' }
     }
 
+    // Check for double booking for this doctor
+    const existingAppointment = await prisma.appointment.findFirst({
+        where: {
+            date: appointmentDateTime,
+            doctor: doctor,
+            status: {
+                not: 'CANCELLED'
+            },
+            deletedAt: null
+        }
+    })
+
+    if (existingAppointment) {
+        return { success: false, message: 'This time slot is already booked.' }
+    }
+
     const parsedAppointmentType = parseAppointmentType(appointmentType)
 
     await prisma.appointment.create({
