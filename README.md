@@ -1,69 +1,36 @@
-# MedFlow HMS 🏥
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-> **Modern Homeopathy Clinic Management System**
-> *Built with Next.js 16, Prisma, and Tailwind CSS*
+## Getting Started
 
-![Status](https://img.shields.io/badge/Status-Production-success)
-![Stack](https://img.shields.io/badge/Stack-Next.js_16-black)
-
-## ⚡ Overview
-**MedFlow** is a specialized B2B SaaS platform designed for Homeopathy clinics. It replaces legacy paper-based workflows with a unified digital ecosystem, managing everything from patient history to inventory and appointments.
-
-## 🚀 Key Features
-
-### 👨‍⚕️ For Doctors
-- **AI-Assisted Case Taking**: Rapidly record symptoms and generate repertory suggestions.
-- **Patient Timeline**: Visual history of prescriptions, potency changes, and follow-ups.
-- **Digital Materia Medica**: Integrated quick-reference guide.
-
-### 🏥 For Administration
-- **Smart Scheduling**: Conflict-free appointment booking with drag-and-drop interface.
-- **Inventory Tracking**: Real-time stock alerts for medicines and potencies.
-- **Billing & Analytics**: Automated invoicing and revenue visualization.
-
-## 🛠️ Technical Architecture
-
-This project utilizes a modern, type-safe stack:
-
-- **Frontend**: [Next.js 16](https://nextjs.org/) (App Router)
-- **Database**: [PostgreSQL](https://www.postgresql.org/) managed via [Prisma ORM](https://www.prisma.io/)
-- **UI System**: [Tailwind CSS](https://tailwindcss.com/) with [Shadcn/UI](https://ui.shadcn.com/)
-- **State Management**: React Server Components & Server Actions
-
-## 📦 Project Structure
+First, run the development server:
 
 ```bash
-├── medflow-next/       # Main Next.js Application
-│   ├── app/            # App Router pages
-│   ├── components/     # Reusable UI components
-│   ├── prisma/         # Database schema
-│   └── lib/            # Server actions & utilities
-└── docs/               # Architecture documentation
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-## 🏁 Getting Started
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/uniqueabhishek/MedFlow-HMS.git
-    ```
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-2.  **Install dependencies**
-    ```bash
-    cd medflow-next
-    npm install
-    ```
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-3.  **Setup Database**
-    ```bash
-    npx prisma generate
-    npx prisma db push
-    ```
+## Learn More
 
-4.  **Run Development Server**
-    ```bash
-    npm run dev
-    ```
+To learn more about Next.js, take a look at the following resources:
 
-## 📄 License
-MIT License.
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

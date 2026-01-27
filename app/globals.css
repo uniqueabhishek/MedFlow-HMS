@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #ffffff;
+  --color-foreground: #171717;
+  --color-primary: #2563eb;
+  --color-secondary: #64748b;
+
+  --animate-blob: blob 7s infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-slideUp: slideUp 0.8s ease-out forwards;
+  --animate-fadeIn: fadeIn 0.5s ease-out forwards;
+
+  @keyframes blob {
+    0% { transform: translate(0px, 0px) scale(1); }
+    33% { transform: translate(30px, -50px) scale(1.1); }
+    66% { transform: translate(-20px, 20px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+
+  @keyframes slideUp {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+}
+
+@layer components {
+  /* Doctor Dashboard Styles */
+  .doctor-header {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+  }
+
+  .stat-card {
+    @apply bg-white p-6 rounded-2xl shadow-sm border border-gray-100;
+  }
+
+  .nav-link {
+    @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+  }
+
+  .nav-link.active {
+    @apply bg-blue-50 text-blue-700;
+  }
+
+  .nav-link:not(.active) {
+    @apply text-gray-600 hover:bg-gray-50 hover:text-gray-900;
+  }
+
+  /* Splitting JS overrides */
+  .splitting .word,
+  .splitting .char {
+    display: inline-block;
+  }
+
+  .splitting .char {
+    position: relative;
+  }
+
+  .splitting .char::before,
+  .splitting .char::after {
+    content: attr(data-char);
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    transition: inherit;
+    user-select: none;
+  }
+
+  /* Reception Styles */
+  .reception-header {
+    background: linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%);
+  }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background: #e5e7eb;
+    border: 1px solid #e5e7eb;
+  }
+
+  .calendar-day {
+    background: white;
+    min-height: 120px;
+    padding: 0.5rem;
+  }
+
+  .calendar-day.header {
+    background: #f9fafb;
+    min-height: auto;
+    padding: 0.75rem;
+    text-align: center;
+    font-weight: 600;
+    color: #4b5563;
+  }
+
+  .appointment-dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  .appointment-dot.waiting { background-color: #eab308; }
+  .appointment-dot.in-progress { background-color: #3b82f6; }
+  .appointment-dot.completed { background-color: #22c55e; }
+
+  .appointment-item {
+    font-size: 0.75rem;
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-bottom: 2px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+  }
+
+  .appointment-item:hover {
+    background-color: #f3f4f6;
+  }
+
+  .appointment-item.waiting { border-left-color: #eab308; background-color: #fefce8; }
+  .appointment-item.in-progress { border-left-color: #3b82f6; background-color: #eff6ff; }
+  .appointment-item.completed { border-left-color: #22c55e; background-color: #f0fdf4; }
+
+  /* Reports Styles */
+  .reports-header {
+    background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+  }
+
+  .filter-card {
+    @apply bg-white p-4 rounded-xl shadow-sm border border-gray-100;
+  }
+
+  .search-result {
+    @apply p-3 hover:bg-gray-50 cursor-pointer rounded-lg transition-colors border-b border-gray-100 last:border-0;
+  }
+
+  .search-result.selected {
+    @apply bg-indigo-50 border-indigo-100;
+  }
+
+  .chart-container {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    height: 400px;
+    width: 100%;
+  }
+
+  .metric-card {
+    @apply bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden;
+  }
+
+  .metric-value {
+    @apply text-3xl font-bold text-gray-900 mt-2;
+  }
+
+  .metric-label {
+    @apply text-sm text-gray-500 font-medium;
+  }
+
+  .metric-change {
+    @apply text-xs font-medium px-2 py-1 rounded-full inline-flex items-center mt-2;
+  }
+
+  .metric-change.positive {
+    @apply bg-green-100 text-green-700;
+  }
+
+  .metric-change.negative {
+    @apply bg-red-100 text-red-700;
+  }
+
+  /* Medical Animations */
+  @keyframes ekg {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .ekg-line {
+    background-image: linear-gradient(to right, transparent 50%, rgba(16, 185, 129, 0.5) 55%, rgba(16, 185, 129, 0.4) 65%, transparent 70%);
+    background-size: 50% 100%;
+    animation: ekg 2s linear infinite;
+  }
+}

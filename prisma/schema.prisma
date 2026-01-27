@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Note: SQLite doesn't support enums, so we use String with validation in code
+// Valid values are enforced in the application layer
+
+model Patient {
+  id        String    @id @default(uuid())
+  name      String
+  phone     String    @unique // Phone must be unique for patient lookup
+  email     String?
+  age       Int? // Changed from String to Int for proper validation
+  gender    String? // Valid values: "MALE", "FEMALE", "OTHER"
+  address   String? // Added address field
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete support for GDPR/data retention
+
+  casepapers   Casepaper[]
+  appointments Appointment[]
+
+  @@index([phone])
+  @@index([name])
+  @@index([deletedAt]) // Index for filtering out deleted records
+}
+
+model Clinic {
+  id               String    @id @default(uuid())
+  name             String
+  address          String?
+  phone            String?
+  email            String?
+  defaultVisitType String    @default("OPD") // Valid values: "OPD", "IPD"
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime? // Soft delete support
+
+  casepapers Casepaper[]
+
+  @@index([deletedAt])
+}
+
+model Casepaper {
+  id        String    @id @default(uuid())
+  patientId String
+  clinicId  String
+  complaint String? // SQLite has no TEXT type distinction, String works for long text
+  visitType String    @default("OPD") // Valid values: "OPD", "IPD"
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete support
+
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([patientId])
+  @@index([clinicId])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model Appointment {
+  id          String    @id @default(uuid())
+  date        DateTime
+  notes       String? // SQLite String handles long text
+  status      String    @default("SCHEDULED") // Valid values: "SCHEDULED", "WAITING", "COMPLETED", "CANCELLED"
+  type        String    @default("CONSULTATION") // Valid values: "CONSULTATION", "FOLLOWUP", "GENERAL_CHECKUP", "EMERGENCY"
+  doctor      String?
+  casepaperId String
+  patientId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime? // Soft delete support
+
+  casepaper Casepaper @relation(fields: [casepaperId], references: [id], onDelete: Cascade)
+  patient   Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([casepaperId])
+  @@index([date])
+  @@index([status])
+  @@index([deletedAt])
+}
