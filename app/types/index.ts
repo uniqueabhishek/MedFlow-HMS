@@ -64,9 +64,26 @@ export interface EditingAppointment {
   patientName?: string;
 }
 
+// Lightweight patient data for search results (without timestamps)
+export interface PatientSearchData {
+  id: string;
+  name: string;
+  phone: string;
+  gender: string;
+  age: number;
+  email: string;
+}
+
+// Lightweight casepaper data for search results
+export interface CasepaperSearchData {
+  id: string;
+  complaint: string | null;
+  createdAt: Date;
+}
+
 export interface PatientSearchResult {
-  patient: Patient;
-  casepapers?: Casepaper[];
+  patient: PatientSearchData;
+  casepapers?: CasepaperSearchData[];
 }
 
 export interface RegistrationData {
