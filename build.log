@@ -1,0 +1,27 @@
+
+> medflow-next@0.1.0 build
+> next build
+
+   Γû▓ Next.js 16.0.10 (Turbopack)
+
+   Creating an optimized production build ...
+ Γ£ô Compiled successfully in 2.5s
+   Skipping validation of types
+   Collecting page data using 7 workers ...
+   Generating static pages using 7 workers (0/7) ...
+   Generating static pages using 7 workers (1/7) 
+   Generating static pages using 7 workers (3/7) 
+   Generating static pages using 7 workers (5/7) 
+ Γ£ô Generating static pages using 7 workers (7/7) in 1012.5ms
+   Finalizing page optimization ...
+
+Route (app)
+Γöî Γùï /
+Γö£ Γùï /_not-found
+Γö£ Γùï /doctor
+Γö£ Γùï /reception
+Γöö Γùï /reports
+
+
+Γùï  (Static)  prerendered as static content
+
