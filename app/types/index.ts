@@ -77,6 +77,8 @@ export interface RegistrationData {
   isExisting: boolean;
   appointmentDate?: string;
   appointmentTime?: string;
+  doctor?: string;
+  appointmentType?: string;
 }
 
 export type SearchStatus = 'idle' | 'searching' | 'found' | 'multiple-found' | 'not-found';

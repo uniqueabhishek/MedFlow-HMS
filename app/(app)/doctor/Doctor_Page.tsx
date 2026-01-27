@@ -2,39 +2,26 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Navbar from '../../components/Navbar';
 
 export default function DoctorPageContent() {
   return (
     <>
     {/* Navigation */}
-    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center h-16">
-                <div className="flex items-center">
-                    <div className="flex-shrink-0">
-                        <h1 className="text-2xl font-bold text-blue-600">MedFlow</h1>
-                    </div>
-                    <div className="hidden md:block ml-10">
-                        <div className="flex items-baseline space-x-4">
-                            <Link href="/" className="text-gray-600 hover:text-blue-600 transition-colors">Dashboard</Link>
-                            <Link href="/doctor" className="text-blue-600 font-medium">Doctor Dashboard</Link>
-                            <Link href="/reception" className="text-gray-600 hover:text-blue-600 transition-colors">Reception</Link>
-                            <Link href="/reports" className="text-gray-600 hover:text-blue-600 transition-colors">Reports</Link>
-                        </div>
-                    </div>
-                </div>
-                <div className="flex items-center space-x-4">
-                    <div className="flex items-center text-sm text-gray-600">
-                        <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
-                        Dr. Smith - Online
-                    </div>
-                    <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
-                        Profile
-                    </button>
-                </div>
-            </div>
-        </div>
-    </nav>
+    <Navbar
+        variant="blue"
+        userStatus={
+            <>
+                <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                Dr. Smith - Online
+            </>
+        }
+        actions={
+            <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors w-full md:w-auto">
+                Profile
+            </button>
+        }
+    />
 
     {/* Doctor Header */}
     <header className="doctor-header text-white py-8">

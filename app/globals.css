@@ -201,4 +201,17 @@
     background-size: 50% 100%;
     animation: ekg 2s linear infinite;
   }
+
+  /* Hide seconds in time picker */
+  .time-no-seconds::-webkit-datetime-edit-second-field,
+  .time-no-seconds::-webkit-datetime-edit-millisecond-field,
+  input[type="time"]::-webkit-datetime-edit-second-field,
+  input[type="time"]::-webkit-datetime-edit-millisecond-field {
+    display: none !important;
+  }
+
+  /* Firefox - hide seconds spinner */
+  .time-no-seconds {
+    -moz-appearance: textfield;
+  }
 }

@@ -186,7 +186,15 @@ export async function bookAppointment(prevState: AppointmentState | null, formDa
 export async function rescheduleAppointmentAction(prevState: AppointmentState | null, formData: FormData): Promise<AppointmentState> {
     const appointmentId = formData.get('appointmentId') as string;
     const dateStr = formData.get('date') as string;
-    const timeStr = formData.get('time') as string;
+    // Support both single time field and separate hour/minute fields
+    let timeStr = formData.get('time') as string;
+    if (!timeStr) {
+        const hour = formData.get('hour') as string;
+        const minute = formData.get('minute') as string;
+        if (hour && minute) {
+            timeStr = `${hour}:${minute}`;
+        }
+    }
 
     if (!appointmentId || !dateStr || !timeStr) {
         return { success: false, message: 'Missing required fields' };

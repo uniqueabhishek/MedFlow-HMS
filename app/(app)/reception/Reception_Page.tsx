@@ -2,15 +2,14 @@
 
 import React, { useState, useActionState } from 'react';
 import Link from 'next/link';
+import Navbar from '../../components/Navbar';
 import { createPatientAndCasepaper, searchPatient, type ActionState as PatientActionState } from '../../actions/patient';
-import { bookAppointment, rescheduleAppointmentAction, getDayAppointments, getMonthAppointmentCounts, type AppointmentState } from '../../actions/appointment';
+import { rescheduleAppointmentAction, getDayAppointments, getMonthAppointmentCounts, type AppointmentState } from '../../actions/appointment';
 import type {
   AppointmentListItem,
   AppointmentCounts,
-  PrefilledPatient,
   EditingAppointment,
   PatientSearchResult,
-  RegistrationData,
   SearchStatus
 } from '../../types';
 
@@ -28,19 +27,12 @@ export default function ReceptionPageContent({ settings }: { settings: { default
   const [activeTab, setActiveTab] = useState('schedule');
   const safeSettings = settings || { defaultVisitType: 'OPD' };
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
-  const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
-  const [appointmentModalKey, setAppointmentModalKey] = useState(0); // Force remount of modal to reset form state
+  const [isRescheduleModalOpen, setIsRescheduleModalOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date()); // Controls the MONTH view
-  const [prefilledPatient, setPrefilledPatient] = useState<PrefilledPatient | null>(null);
   const [editingAppointment, setEditingAppointment] = useState<EditingAppointment | null>(null);
   const [scheduledAppointments, setScheduledAppointments] = useState<AppointmentListItem[]>([]); // For SELECTED DAY
   const [monthlyCounts, setMonthlyCounts] = useState<Record<number, AppointmentCounts>>({}); // For CALENDAR GRID
-  const [bookingDefaults, setBookingDefaults] = useState<{date?: string, time?: string} | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // Form State - moved into components
-  // const [bookingState, bookingAction, isBookingPending] = useActionState(bookAppointment, initialBookingState);
-  // const [rescheduleState, rescheduleAction, isReschedulePending] = useActionState(rescheduleAppointmentAction, initialBookingState);
 
   /* State for interactive calendar */
   const [selectedDate, setSelectedDate] = useState(new Date()); // Controls SELECTED DAY
@@ -115,60 +107,26 @@ export default function ReceptionPageContent({ settings }: { settings: { default
       };
   };
 
-  // Close modal and reset state wrapper (if we had complex reset logic)
-  const handleCloseModal = () => {
+  // Close modal and refresh data
+  const handleCloseModal = (shouldRefresh?: boolean) => {
       setIsPatientModalOpen(false);
-      // Ideally we should reset the form state here, but useActionState doesn't expose reset easily
-      // without key-resetting the component. For now we accept persisting state until refresh.
+      if (shouldRefresh) {
+          setRefreshKey(prev => prev + 1);
+      }
   }
-
-  const handleBookAppointment = (data: RegistrationData) => {
-      console.log("Book Appointment Data:", data);
-      if (!data) return;
-      // Pass both patient ID and name for reliable booking
-      setPrefilledPatient({
-          name: data.patientName || '',
-          id: data.patientId || ''
-      });
-      setBookingDefaults({
-          date: data.appointmentDate,
-          time: data.appointmentTime?.slice(0, 5) // Ensure HH:mm format to remove seconds
-      });
-      setEditingAppointment(null); // Ensure no residual edit state
-      setAppointmentModalKey(prev => prev + 1); // Force fresh state
-      setIsPatientModalOpen(false);
-      setIsAppointmentModalOpen(true);
-  };
 
   return (
     <>
       {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <h1 className="text-2xl font-bold text-teal-600">MedFlow</h1>
-              </div>
-              <div className="hidden md:block ml-10">
-                <div className="flex items-baseline space-x-4">
-                  <Link href="/" className="text-gray-600 hover:text-teal-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Dashboard</Link>
-                  <Link href="/doctor" className="text-gray-600 hover:text-teal-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Doctor Dashboard</Link>
-                  <Link href="/reception" className="text-teal-600 bg-teal-50 px-3 py-2 rounded-md text-sm font-medium">Reception</Link>
-                  <Link href="/reports" className="text-gray-600 hover:text-teal-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Reports</Link>
-                  <Link href="/admin" className="text-gray-600 hover:text-teal-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Admin</Link>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
+    <Navbar
+        variant="teal"
+        userStatus={
+            <div className="flex items-center text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
                 <span className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
                 Reception Desk - Online
-              </div>
             </div>
-          </div>
-        </div>
-      </nav>
+        }
+    />
 
       {/* Reception Header */}
       <header className="bg-gradient-to-r from-teal-600 to-teal-500 text-white py-8 shadow-lg">
@@ -196,7 +154,7 @@ export default function ReceptionPageContent({ settings }: { settings: { default
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-screen bg-gray-50/50">
         {/* Tab Navigation */}
         <div className="mb-8">
-          <div className="flex space-x-1 bg-white rounded-xl p-1.5 shadow-sm border border-gray-200 inline-flex">
+          <div className="flex flex-wrap gap-2 md:space-x-1 md:flex-nowrap bg-white rounded-xl p-1.5 shadow-sm border border-gray-200">
             {['schedule', 'calendar', 'patients', 'billing'].map((tab) => (
               <button
                 key={tab}
@@ -352,8 +310,7 @@ export default function ReceptionPageContent({ settings }: { settings: { default
                                                date: appt.date,
                                                patientName: appt.name
                                            });
-                                           setPrefilledPatient({ name: appt.name });
-                                           setIsAppointmentModalOpen(true);
+                                           setIsRescheduleModalOpen(true);
                                        }}
                                        className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-100 transition-colors border-r border-gray-100"
                                    >
@@ -384,16 +341,16 @@ export default function ReceptionPageContent({ settings }: { settings: { default
           {activeTab === 'schedule' && (
              <div className="space-y-6">
                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                    <div className="flex items-center justify-between mb-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
                         <div>
                             <h3 className="text-xl font-bold text-gray-900">Today's Appointments</h3>
                             <p className="text-sm text-gray-500">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                         </div>
-                         <div className="flex gap-3">
-                             <div className="bg-teal-50 text-teal-700 px-4 py-2 rounded-lg text-sm font-bold">
+                         <div className="flex flex-wrap gap-3 mt-4 md:mt-0">
+                             <div className="bg-teal-50 text-teal-700 px-4 py-2 rounded-lg text-sm font-bold flex-grow text-center md:flex-grow-0">
                                  Total: {scheduledAppointments.length}
                              </div>
-                             <div className="bg-green-50 text-green-700 px-4 py-2 rounded-lg text-sm font-bold">
+                             <div className="bg-green-50 text-green-700 px-4 py-2 rounded-lg text-sm font-bold flex-grow text-center md:flex-grow-0">
                                  Completed: {scheduledAppointments.filter(a => a.status === 'completed').length}
                              </div>
                          </div>
@@ -406,7 +363,7 @@ export default function ReceptionPageContent({ settings }: { settings: { default
                                  <p className="font-medium">No appointments scheduled for today yet.</p>
                              </div>
                         ) : scheduledAppointments.map((appt) => (
-                            <div key={appt.id} className="flex items-center justify-between p-4 rounded-xl border border-gray-100 hover:border-teal-100 hover:shadow-md transition-all bg-white group">
+                            <div key={appt.id} className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border border-gray-100 hover:border-teal-100 hover:shadow-md transition-all bg-white group gap-4">
                                 <div className="flex items-center gap-6">
                                     <div className="flex-shrink-0 w-16 text-center bg-teal-50 rounded-xl py-2 border border-teal-100">
                                         <span className="block text-sm font-bold text-teal-700">{appt.time.split(' ')[0]}</span>
@@ -428,7 +385,7 @@ export default function ReceptionPageContent({ settings }: { settings: { default
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 transition-opacity">
+                                <div className="flex items-center gap-3 transition-opacity w-full md:w-auto justify-end">
                                     <button
                                         onClick={() => {
                                             setEditingAppointment({
@@ -436,9 +393,7 @@ export default function ReceptionPageContent({ settings }: { settings: { default
                                                 date: appt.date,
                                                 patientName: appt.name
                                             });
-                                            setPrefilledPatient({ name: appt.name });
-                                            setAppointmentModalKey(prev => prev + 1);
-                                            setIsAppointmentModalOpen(true);
+                                            setIsRescheduleModalOpen(true);
                                         }}
                                         className="px-4 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-sm font-bold transition-colors"
                                     >
@@ -467,39 +422,28 @@ export default function ReceptionPageContent({ settings }: { settings: { default
         </div>
       </div>
 
-       {/* New Casepaper Modal */}
+       {/* New Appointment Entry Modal */}
        {isPatientModalOpen && (
          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col">
                 <PatientRegistrationForm
-                    onSuccess={() => {
-                        console.log('Patient registration successful');
-                        // Don't auto-close - let user click "Book Appointment" button
-                    }}
-                    onBookAppointment={handleBookAppointment}
                     settings={safeSettings}
-                    onClose={() => setIsPatientModalOpen(false)}
+                    onClose={(shouldRefresh) => handleCloseModal(shouldRefresh)}
                 />
              </div>
           </div>
        )}
 
-      {/* Appointment Modal */}
-      {isAppointmentModalOpen && (
-          <AppointmentModal
-            key={appointmentModalKey}
-            isOpen={isAppointmentModalOpen}
+      {/* Reschedule Modal */}
+      {isRescheduleModalOpen && editingAppointment && (
+          <RescheduleModal
+            isOpen={isRescheduleModalOpen}
             onClose={() => {
-                setIsAppointmentModalOpen(false);
-                setEditingAppointment(null); // Reset
-                setPrefilledPatient(null);
-                setBookingDefaults(null);
+                setIsRescheduleModalOpen(false);
+                setEditingAppointment(null);
             }}
             onSuccess={() => setRefreshKey(prev => prev + 1)}
-            prefilledPatient={prefilledPatient}
             editingAppointment={editingAppointment}
-            defaultDate={bookingDefaults?.date}
-            defaultTime={bookingDefaults?.time}
           />
       )}
     </>
@@ -538,15 +482,11 @@ function getSafeTimeValue(dateVal?: any) {
 }
 
 function PatientRegistrationForm({
-    onSuccess,
-    onBookAppointment,
     settings,
     onClose
 }: {
-    onSuccess: () => void,
-    onBookAppointment: (data: RegistrationData) => void,
     settings: { defaultVisitType: string },
-    onClose: () => void
+    onClose: (shouldRefresh?: boolean) => void
 }) {
     const [state, formAction, isPending] = useActionState(createPatientAndCasepaper, initialState);
 
@@ -618,7 +558,7 @@ function PatientRegistrationForm({
                  <h3 className="text-xl font-bold text-gray-900">
                      {state.success ? 'Appointment Booked' : 'New Appointment Entry'}
                  </h3>
-                 <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+                 <button onClick={() => onClose()} className="text-gray-400 hover:text-gray-600 transition-colors">
                    <span className="sr-only">Close</span>
                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                  </button>
@@ -631,26 +571,25 @@ function PatientRegistrationForm({
                             <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
                          </div>
                          <h4 className="text-2xl font-bold text-gray-900 mb-2">
-                             {state.data?.isExisting ? 'Existing File Found' : 'Casepaper Generated'}
+                             Appointment Booked Successfully
                          </h4>
                          <p className="text-gray-600 mb-6">
-                            {state.data?.isExisting ? 'Opened casepaper for ' : 'New casepaper created for '}
-                            <span className="font-bold text-gray-900">{state.data?.patientName}</span>
+                            Appointment scheduled for <span className="font-bold text-gray-900">{state.data?.patientName}</span>
                          </p>
 
                          <div className="bg-teal-50 border border-teal-100 rounded-xl p-6 max-w-sm mx-auto mb-8">
-                            <p className="text-sm text-teal-600 uppercase font-semibold tracking-wide mb-1">Case Paper Number</p>
-                            <p className="text-3xl font-mono font-bold text-teal-800 break-all">{state.data?.casepaperId ? state.data.casepaperId.split('-')[0] : 'N/A'}...</p>
+                            <p className="text-sm text-teal-600 uppercase font-semibold tracking-wide mb-1">Appointment Details</p>
+                            <p className="text-lg font-medium text-teal-800">
+                                {state.data?.appointmentDate} at {state.data?.appointmentTime}
+                            </p>
+                            <p className="text-sm text-teal-600 mt-1">
+                                {state.data?.doctor} - {state.data?.appointmentType}
+                            </p>
                          </div>
 
-                         <div className="flex justify-center gap-3">
-                            <button onClick={onClose} className="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-50">Close</button>
-                            <button
-                                onClick={() => state.data && onBookAppointment(state.data as RegistrationData)}
-                                disabled={!state.data}
-                                className="px-6 py-2.5 rounded-xl bg-teal-600 text-white font-medium hover:bg-teal-700 shadow-lg shadow-teal-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Book Appointment
+                         <div className="flex justify-center">
+                            <button onClick={() => onClose(true)} className="px-6 py-2.5 rounded-xl bg-teal-600 text-white font-medium hover:bg-teal-700 shadow-lg shadow-teal-200">
+                                Done
                             </button>
                          </div>
                      </div>
@@ -663,6 +602,7 @@ function PatientRegistrationForm({
                                 <input
                                     type="text"
                                     autoComplete="off"
+                                    autoFocus
                                     placeholder="Search by Name or Phone (min 3 chars)..."
                                     className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all pl-12 font-medium"
                                     value={searchQuery}
@@ -745,19 +685,9 @@ function PatientRegistrationForm({
                                                      {cp.complaint || 'No complaint recorded'}
                                                  </p>
                                              </div>
-                                             <button
-                                                 type="button"
-                                                 onClick={() => searchedPatient && onBookAppointment({
-                                                    patientName: searchedPatient.name,
-                                                    patientId: searchedPatient.id,
-                                                    casepaperId: cp.id,
-                                                    isNewPatient: false,
-                                                    isExisting: true
-                                                 })}
-                                                 className="shrink-0 px-4 py-2 bg-teal-100/50 hover:bg-teal-100 text-teal-700 text-sm font-bold rounded-lg transition-colors border border-teal-200"
-                                              >
-                                                 Book Follow-up
-                                             </button>
+                                             <span className="shrink-0 px-3 py-1.5 bg-gray-100 text-gray-500 text-xs font-medium rounded-lg">
+                                                 Fill form below to book
+                                             </span>
                                          </div>
                                      ))}
                                  </div>
@@ -890,19 +820,63 @@ function PatientRegistrationForm({
                                             name="appointmentDate"
                                             type="date"
                                             required
+                                            defaultValue={new Date().toISOString().split('T')[0]}
                                             min={new Date().toISOString().split('T')[0]}
                                             className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
                                         />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">Time <span className="text-red-500">*</span></label>
-                                        <input
-                                            name="appointmentTime"
-                                            type="time"
-                                            required
-                                            step="60"
-                                            className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
-                                        />
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <select
+                                                name="appointmentHour"
+                                                required
+                                                className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                                defaultValue={new Date().getHours().toString().padStart(2, '0')}
+                                            >
+                                                {Array.from({ length: 24 }, (_, i) => (
+                                                    <option key={i} value={i.toString().padStart(2, '0')}>
+                                                        {i.toString().padStart(2, '0')}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <select
+                                                name="appointmentMinute"
+                                                required
+                                                className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                                defaultValue="00"
+                                            >
+                                                {['00', '15', '30', '45'].map(min => (
+                                                    <option key={min} value={min}>{min}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Doctor and Appointment Type Selection */}
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Doctor</label>
+                                        <select
+                                            name="doctor"
+                                            className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                        >
+                                            <option value="Dr. Sarah Smith">Dr. Sarah Smith</option>
+                                            <option value="Dr. John Doe">Dr. John Doe</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                                        <select
+                                            name="appointmentType"
+                                            className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                        >
+                                            <option value="Consultation">Consultation</option>
+                                            <option value="Follow-up">Follow-up</option>
+                                            <option value="General Checkup">General Checkup</option>
+                                            <option value="Emergency">Emergency</option>
+                                        </select>
                                     </div>
                                 </div>
 
@@ -934,7 +908,7 @@ function PatientRegistrationForm({
                                 </div>
 
                                 <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
-                                    <button type="button" onClick={onClose} className="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-50">Cancel</button>
+                                    <button type="button" onClick={() => onClose()} className="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-50">Cancel</button>
                                     <button
                                         type="submit"
                                         disabled={isPending}
@@ -956,42 +930,26 @@ function PatientRegistrationForm({
     );
 }
 
-function AppointmentModal({
+function RescheduleModal({
     isOpen,
     onClose,
     onSuccess,
-    prefilledPatient,
-    editingAppointment,
-    defaultDate,
-    defaultTime
+    editingAppointment
 }: {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
-    prefilledPatient: PrefilledPatient | null;
-    editingAppointment?: EditingAppointment | null;
-    defaultDate?: string;
-    defaultTime?: string;
+    editingAppointment: EditingAppointment;
 }) {
-    // Always call hooks at the top level
-    const [bookingState, bookingAction, isBookingPending] = useActionState(bookAppointment, initialBookingState);
     const [rescheduleState, rescheduleAction, isReschedulePending] = useActionState(rescheduleAppointmentAction, initialBookingState);
-
-    // Determine Mode
-    const isReschedule = !!editingAppointment;
-
-    // Select relevant state/action based on mode
-    const currentAction = isReschedule ? rescheduleAction : bookingAction;
-    const currentState = isReschedule ? rescheduleState : bookingState;
-    const currentPending = isReschedule ? isReschedulePending : isBookingPending;
 
     // Effect to close on success
     React.useEffect(() => {
-        if (currentState.success) {
+        if (rescheduleState.success) {
              onClose();
              onSuccess();
         }
-    }, [currentState.success, onClose, onSuccess]);
+    }, [rescheduleState.success, onClose, onSuccess]);
 
     if (!isOpen) return null;
 
@@ -999,81 +957,70 @@ function AppointmentModal({
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col">
                 <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-                    <h3 className="text-xl font-bold text-gray-900">{isReschedule ? 'Reschedule Appointment' : 'Book Appointment'}</h3>
+                    <h3 className="text-xl font-bold text-gray-900">Reschedule Appointment</h3>
                     <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
                 </div>
                 <div className="p-6 overflow-y-auto custom-scrollbar">
-                    <form className="space-y-4" action={currentAction}>
-                        {isReschedule && editingAppointment && (
-                            <input type="hidden" name="appointmentId" value={editingAppointment.id} />
-                        )}
-                        {!isReschedule && prefilledPatient?.id && (
-                            <input type="hidden" name="patientId" value={prefilledPatient.id} />
-                        )}
+                    <form className="space-y-4" action={rescheduleAction}>
+                        <input type="hidden" name="appointmentId" value={editingAppointment.id} />
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Patient Name</label>
                             <input
-                                name="patientName"
                                 type="text"
-                                defaultValue={prefilledPatient?.name || ''}
-                                readOnly={isReschedule} // Lock name in reschedule mode
-                                className={`w-full border border-gray-300 rounded-lg px-4 py-3 bg-gray-50 text-gray-700 font-medium focus:ring-0 ${isReschedule ? 'cursor-not-allowed opacity-75' : ''}`}
-                                placeholder="Patient Name"
-                                required
+                                defaultValue={editingAppointment.patientName || ''}
+                                readOnly
+                                className="w-full border border-gray-300 rounded-lg px-4 py-3 bg-gray-50 text-gray-700 font-medium cursor-not-allowed opacity-75"
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">New Date</label>
                                 <input
                                     name="date"
                                     type="date"
                                     className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
-                                    // Default to editing date or today
-                                    defaultValue={editingAppointment?.date ? getSafeDateValue(editingAppointment.date) : (defaultDate || getSafeDateValue())}
+                                    defaultValue={getSafeDateValue(editingAppointment.date)}
+                                    min={new Date().toISOString().split('T')[0]}
                                     required
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-                                <input
-                                    name="time"
-                                    type="time"
-                                    step="60"
-                                    className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all"
-                                    defaultValue={editingAppointment?.date ? getSafeTimeValue(editingAppointment.date) : (defaultTime || getSafeTimeValue())}
-                                    required
-                                />
+                                <label className="block text-sm font-medium text-gray-700 mb-1">New Time</label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <select
+                                        name="hour"
+                                        required
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                        defaultValue={getSafeTimeValue(editingAppointment.date).split(':')[0]}
+                                    >
+                                        {Array.from({ length: 24 }, (_, i) => (
+                                            <option key={i} value={i.toString().padStart(2, '0')}>
+                                                {i.toString().padStart(2, '0')}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        name="minute"
+                                        required
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all bg-white"
+                                        defaultValue={getSafeTimeValue(editingAppointment.date).split(':')[1]}
+                                    >
+                                        {['00', '15', '30', '45'].map(min => (
+                                            <option key={min} value={min}>{min}</option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
                         </div>
-                        {!isReschedule && (
-                            <>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Doctor</label>
-                            <select name="doctor" className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all">
-                                <option value="Dr. Sarah Smith">Dr. Sarah Smith</option>
-                                <option value="Dr. John Doe">Dr. John Doe</option>
-                            </select>
-                        </div>
-                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                            <select name="type" className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all">
-                                <option value="Consultation">Consultation</option>
-                                <option value="Follow-up">Follow-up</option>
-                                <option value="General Checkup">General Checkup</option>
-                            </select>
-                        </div>
-                            </>
-                        )}
                         <button
                             type="submit"
-                            disabled={currentPending}
+                            disabled={isReschedulePending}
                             className="w-full bg-teal-600 text-white font-bold py-3.5 rounded-xl hover:bg-teal-700 transition-colors shadow-lg shadow-teal-100 mt-2 disabled:opacity-70"
                         >
-                            {currentPending ? 'Processing...' : (isReschedule ? 'Reschedule' : 'Confirm Booking')}
+                            {isReschedulePending ? 'Processing...' : 'Reschedule'}
                         </button>
-                        {currentState.message && !currentState.success && (
-                            <p className="text-red-500 text-sm text-center">{currentState.message}</p>
+                        {rescheduleState.message && !rescheduleState.success && (
+                            <p className="text-red-500 text-sm text-center">{rescheduleState.message}</p>
                         )}
                     </form>
                 </div>

@@ -6,9 +6,22 @@ import { revalidatePath } from 'next/cache'
 // Type-safe constants for validation (since SQLite doesn't support enums)
 const VALID_GENDERS = ['MALE', 'FEMALE', 'OTHER'] as const
 const VALID_VISIT_TYPES = ['OPD', 'IPD'] as const
+const VALID_APPOINTMENT_TYPES = ['CONSULTATION', 'FOLLOWUP', 'GENERAL_CHECKUP', 'EMERGENCY'] as const
 
 type Gender = typeof VALID_GENDERS[number]
 type VisitType = typeof VALID_VISIT_TYPES[number]
+type AppointmentType = typeof VALID_APPOINTMENT_TYPES[number]
+
+// Helper function to parse appointment type
+function parseAppointmentType(type: string): AppointmentType {
+  const upperType = type.toUpperCase().replace(/[\s-]/g, '_')
+  if (upperType === 'FOLLOW_UP') return 'FOLLOWUP'
+  if (upperType === 'GENERAL') return 'GENERAL_CHECKUP'
+  if (VALID_APPOINTMENT_TYPES.includes(upperType as AppointmentType)) {
+    return upperType as AppointmentType
+  }
+  return 'CONSULTATION'
+}
 
 export type ActionState = {
   success: boolean
@@ -21,6 +34,8 @@ export type ActionState = {
     isExisting: boolean
     appointmentDate?: string
     appointmentTime?: string
+    doctor?: string
+    appointmentType?: string
   }
 }
 
@@ -55,7 +70,17 @@ export async function createPatientAndCasepaper(prevState: ActionState | null, f
 
   // New Fields
   const appointmentDate = formData.get('appointmentDate') as string
-  const appointmentTime = formData.get('appointmentTime') as string
+  // Support both single time field and separate hour/minute fields
+  let appointmentTime = formData.get('appointmentTime') as string
+  if (!appointmentTime) {
+    const hour = formData.get('appointmentHour') as string
+    const minute = formData.get('appointmentMinute') as string
+    if (hour && minute) {
+      appointmentTime = `${hour}:${minute}`
+    }
+  }
+  const doctor = formData.get('doctor') as string || 'Dr. Sarah Smith'
+  const appointmentType = formData.get('appointmentType') as string || 'Consultation'
 
   // Validation
   if (!complaint) {
@@ -161,19 +186,40 @@ export async function createPatientAndCasepaper(prevState: ActionState | null, f
         }
     })
 
+    // 4. Create Appointment directly
+    const appointmentDateTime = new Date(`${appointmentDate}T${appointmentTime}`)
+    if (isNaN(appointmentDateTime.getTime())) {
+      return { success: false, message: 'Invalid appointment date or time' }
+    }
+
+    const parsedAppointmentType = parseAppointmentType(appointmentType)
+
+    await prisma.appointment.create({
+        data: {
+            date: appointmentDateTime,
+            doctor: doctor || undefined,
+            type: parsedAppointmentType,
+            status: 'SCHEDULED',
+            patientId: patient.id,
+            casepaperId: casepaper.id
+        }
+    })
+
     revalidatePath('/reception')
 
     return {
         success: true,
-        message: 'Casepaper generated successfully.',
+        message: 'Appointment booked successfully.',
         data: {
             casepaperId: casepaper.id,
-            patientId: patient.id,  // Include patient ID for appointment booking
+            patientId: patient.id,
             patientName: patient.name,
             isNewPatient: isNewPatient,
             isExisting: false,
-            appointmentDate, // Pass back to frontend
-            appointmentTime
+            appointmentDate,
+            appointmentTime,
+            doctor,
+            appointmentType
         }
     }
 

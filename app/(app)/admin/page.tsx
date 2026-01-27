@@ -2,6 +2,7 @@
 
 import React, { useActionState } from 'react';
 import { updateClinicSettings } from '@/app/actions/settings';
+import Navbar from '@/app/components/Navbar';
 
 // Initial state for the action
 const initialState = {
@@ -13,6 +14,16 @@ export default function SettingsPage() {
   const [state, formAction, isPending] = useActionState(updateClinicSettings, initialState);
 
   return (
+    <>
+    <Navbar
+        variant="gray"
+        userStatus={
+            <div className="flex items-center text-sm text-gray-600">
+                <span className="w-2 h-2 bg-gray-500 rounded-full mr-2"></span>
+                Admin - Online
+            </div>
+        }
+    />
     <div className="min-h-screen bg-gray-50/50 p-6 lg:p-12">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-3xl font-bold text-gray-900 mb-8 font-serif">Admin Panel</h1>
@@ -67,5 +78,6 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

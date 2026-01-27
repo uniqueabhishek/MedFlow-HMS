@@ -170,7 +170,7 @@ export default function PublicPageContent() {
                   <h2 className="text-2xl font-bold text-center text-gray-900 mb-2">Welcome Back</h2>
                   <p className="text-center text-slate-500 mb-8 font-medium">Sign in to access your dashboard</p>
 
-                  <form className="space-y-5">
+                  <div className="space-y-5">
                       <div>
                           <label className="block text-sm font-bold text-slate-700 mb-2">Email Address</label>
                           <input type="email" placeholder="doctor@medflow.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all font-medium text-slate-600 placeholder:text-slate-400" />
@@ -188,10 +188,10 @@ export default function PublicPageContent() {
                           <a href="#" className="text-sm font-bold text-blue-600 hover:text-blue-700 hover:underline">Forgot password?</a>
                       </div>
 
-                      <button type="submit" className="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transform hover:-translate-y-0.5 transition-all duration-200">
+                      <Link href="/reception" className="block w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transform hover:-translate-y-0.5 transition-all duration-200 text-center">
                           Sign In
-                      </button>
-                  </form>
+                      </Link>
+                  </div>
 
                   <p className="mt-8 text-center text-sm font-medium text-slate-500">
                       Don't have an account? <Link href="/signup" className="text-blue-600 font-bold hover:text-blue-700 hover:underline">Sign up</Link>
@@ -537,26 +537,7 @@ export default function PublicPageContent() {
          </div>
        </div>
 
-       {/* DEV NAVIGATION - Quick Access for Testing */}
-       <div className="fixed bottom-6 right-6 z-[100] group">
-          <button className="w-12 h-12 bg-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-transform">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
-          </button>
-          <div className="absolute bottom-16 right-0 bg-white/90 backdrop-blur-xl border border-gray-200 rounded-2xl shadow-2xl p-4 w-48 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all transform origin-bottom-right scale-95 group-hover:scale-100">
-             <div className="text-xs font-bold text-gray-400 uppercase mb-2 tracking-wider">Dev Access</div>
-             <div className="flex flex-col gap-2">
-                <Link href="/doctor" className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-blue-50 text-gray-700 hover:text-blue-600 text-sm font-medium transition-colors">
-                   <div className="w-2 h-2 rounded-full bg-blue-500"></div> Doctor App
-                </Link>
-                <Link href="/reception" className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-teal-50 text-gray-700 hover:text-teal-600 text-sm font-medium transition-colors">
-                   <div className="w-2 h-2 rounded-full bg-teal-500"></div> Reception App
-                </Link>
-                <Link href="/reports" className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-purple-50 text-gray-700 hover:text-purple-600 text-sm font-medium transition-colors">
-                   <div className="w-2 h-2 rounded-full bg-purple-500"></div> Reports App
-                </Link>
-             </div>
-          </div>
-       </div>
+
     </>
   );
 }
