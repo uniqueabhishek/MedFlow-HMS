@@ -10,6 +10,7 @@ import {
   type AppointmentStatus,
 } from '@/lib/validations'
 import { createActionLogger, getPrismaErrorMessage } from '@/lib/logger'
+import { checkAppointmentConflicts } from '@/lib/appointments'
 
 // =============================================================================
 // TYPES
@@ -108,27 +109,17 @@ export async function bookAppointment(
       }
     }
 
-    // Check for duplicate appointments (same patient, same time window)
-    const oneHourBefore = new Date(date.getTime() - 60 * 60 * 1000)
-    const oneHourAfter = new Date(date.getTime() + 60 * 60 * 1000)
-
-    const existingAppointment = await prisma.appointment.findFirst({
-      where: {
-        patientId: patient.id,
-        date: { gte: oneHourBefore, lte: oneHourAfter },
-        status: { in: ['SCHEDULED', 'WAITING'] },
-        deletedAt: null,
-      },
+    // Check for appointment conflicts (consistent validation)
+    const conflictCheck = await checkAppointmentConflicts({
+      date: date,
+      doctor: doctor || null,
+      patientId: patient.id,
     })
 
-    if (existingAppointment) {
-      const existingTime = existingAppointment.date.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+    if (conflictCheck.hasConflict) {
       return {
         success: false,
-        message: `Patient already has an appointment at ${existingTime}. Please choose a different time.`,
+        message: conflictCheck.message || 'Appointment conflict detected.',
       }
     }
 
@@ -257,42 +248,17 @@ export async function rescheduleAppointment(
       return { success: false, message: 'Cannot reschedule - patient record deleted' }
     }
 
-    // Check for double booking (same doctor, same time)
-    const exactMatch = await prisma.appointment.findFirst({
-      where: {
-        date: newDate,
-        doctor: existingAppointment.doctor,
-        status: { not: 'CANCELLED' },
-        deletedAt: null,
-        id: { not: appointmentId },
-      },
+    // Check for appointment conflicts (consistent validation)
+    const conflictCheck = await checkAppointmentConflicts({
+      date: newDate,
+      doctor: existingAppointment.doctor,
+      patientId: existingAppointment.patientId,
+      excludeAppointmentId: appointmentId,
     })
 
-    if (exactMatch) {
-      log.info('Double booking detected')
-      return { success: false, message: 'This time slot is already booked.' }
-    }
-
-    // Check for conflicting appointments (same patient, within 1 hour)
-    const oneHourBefore = new Date(newDate.getTime() - 60 * 60 * 1000)
-    const oneHourAfter = new Date(newDate.getTime() + 60 * 60 * 1000)
-
-    const conflictingAppointment = await prisma.appointment.findFirst({
-      where: {
-        id: { not: appointmentId },
-        patientId: existingAppointment.patientId,
-        date: { gte: oneHourBefore, lte: oneHourAfter },
-        status: { in: ['SCHEDULED', 'WAITING'] },
-        deletedAt: null,
-      },
-    })
-
-    if (conflictingAppointment) {
-      const conflictTime = conflictingAppointment.date.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-      return { success: false, message: `Patient already has an appointment at ${conflictTime}` }
+    if (conflictCheck.hasConflict) {
+      log.info(`Appointment conflict detected: ${conflictCheck.conflictType}`)
+      return { success: false, message: conflictCheck.message || 'Appointment conflict detected.' }
     }
 
     // Update appointment

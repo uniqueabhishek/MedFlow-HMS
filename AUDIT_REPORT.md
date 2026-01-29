@@ -16,9 +16,9 @@ This audit covers the MedFlow HMS project - a Next.js 16 / React 19 healthcare m
 | Category | Severity | Original Count | Resolved | Remaining |
 |----------|----------|----------------|----------|-----------|
 | 🔴 Critical Security | HIGH | 5 | 0 | **5** |
-| 🟠 Code Quality | MEDIUM | 7 | 5 | **2** |
+| 🟠 Code Quality | MEDIUM | 7 | 7 | **0** |
 | 🟡 Data Handling | MEDIUM | 4 | 1 | **3** |
-| 🔵 Missing Features | LOW | 15+ | 5 | **10+** |
+| 🔵 Missing Features | LOW | 15+ | 6 | **9+** |
 
 **Verdict:** This project is **NOT production-ready** due to critical security gaps. No real patient data should be stored until authentication and authorization are implemented.
 
@@ -31,6 +31,8 @@ The following code quality improvements have been implemented:
 - ✅ **Transaction-based operations** - Race condition fixes
 - ✅ **Integration tests (Vitest)** - Server action tests
 - ✅ **E2E tests (Playwright)** - Critical flow tests
+- ✅ **Component splitting** - Reception page refactored (1,073 → 221 lines)
+- ✅ **Consistent double-booking logic** - Shared validation across all booking operations
 
 ---
 
@@ -207,18 +209,61 @@ const result = await prisma.$transaction(async (tx) => {
 ---
 
 ### 3.2 Inconsistent Double-Booking Logic
-**Severity: MEDIUM** | **Status: ❌ UNRESOLVED**
+**Severity: MEDIUM** | **Status: ✅ RESOLVED**
 
-**Issue:** Different validation rules for booking vs. rescheduling remain.
+**Resolution:** Created shared validation utility with consistent rules across all booking operations.
+
+**New Files:**
+- `lib/appointments/validation.ts` - Shared conflict checking logic
+- `lib/appointments/index.ts` - Module exports
+
+**Validation Rules (Applied Consistently):**
+| Check | Description |
+|-------|-------------|
+| Doctor slot conflict | Same doctor cannot have two appointments at exact same time |
+| Patient window conflict | Same patient cannot have appointments within 1 hour of each other |
+
+**Updated Functions:**
+- `createPatientAndCasepaper()` in `app/actions/patient.ts`
+- `bookAppointment()` in `app/actions/appointment.ts`
+- `rescheduleAppointment()` in `app/actions/appointment.ts`
+
+**Usage:**
+```typescript
+import { checkAppointmentConflicts } from '@/lib/appointments'
+
+const conflictCheck = await checkAppointmentConflicts({
+    date: appointmentDateTime,
+    doctor: doctor,
+    patientId: patient.id,
+    excludeAppointmentId: appointmentId, // For rescheduling
+})
+
+if (conflictCheck.hasConflict) {
+    return { success: false, message: conflictCheck.message }
+}
+```
 
 ---
 
 ### 3.3 Large Monolithic Components
-**Severity: MEDIUM** | **Status: ❌ UNRESOLVED**
+**Severity: MEDIUM** | **Status: ✅ RESOLVED**
 
-**File:** `app/(app)/reception/Reception_Page.tsx` - **1,073 lines**
+**Resolution:** Reception page split from **1,073 lines** to **221 lines** with extracted components.
 
-**Recommendation:** Split into smaller components.
+**New Component Files:**
+| Component | File | Purpose |
+|-----------|------|---------|
+| Calendar | `app/components/reception/Calendar.tsx` | Monthly calendar grid with appointment counts |
+| AppointmentsList | `app/components/reception/AppointmentsList.tsx` | Appointments display (sidebar & full variants) |
+| QuickStats | `app/components/reception/QuickStats.tsx` | Daily statistics summary |
+| TabNavigation | `app/components/reception/TabNavigation.tsx` | Tab navigation between views |
+| PatientRegistrationForm | `app/components/reception/PatientRegistrationForm.tsx` | Patient search & appointment booking |
+| RescheduleModal | `app/components/reception/RescheduleModal.tsx` | Appointment rescheduling modal |
+
+**Utility Files:**
+- `app/utils/date-helpers.ts` - Date formatting and calendar utilities
+- `app/components/reception/index.ts` - Barrel exports for easy imports
 
 ---
 
@@ -350,7 +395,7 @@ export type AppointmentStatus = z.infer<typeof AppointmentStatusEnum>
 - [x] ~~React error boundaries~~ ✅ IMPLEMENTED
 - [x] ~~Centralized error logging~~ ✅ IMPLEMENTED
 - [ ] Standardized API responses (partial)
-- [ ] Component splitting (Reception page)
+- [x] ~~Component splitting (Reception page)~~ ✅ IMPLEMENTED
 - [x] ~~Integration tests~~ ✅ IMPLEMENTED
 - [x] ~~E2E tests~~ ✅ IMPLEMENTED
 - [ ] CI/CD pipeline
@@ -457,11 +502,24 @@ medflow-hms/
 │   ├── global-error.tsx       # ✅ NEW: Global error fallback
 │   ├── not-found.tsx          # ✅ NEW: 404 page
 │   ├── (app)/
-│   │   └── error.tsx          # ✅ NEW: Protected routes error boundary
+│   │   ├── error.tsx          # ✅ NEW: Protected routes error boundary
+│   │   └── reception/
+│   │       └── Reception_Page.tsx  # ✅ REFACTORED: 1,073 → 221 lines
 │   ├── actions/
 │   │   ├── patient.ts         # ✅ UPDATED: Zod + logging + transactions
 │   │   ├── appointment.ts     # ✅ UPDATED: Zod + logging
 │   │   └── settings.ts        # ✅ UPDATED: Zod + logging
+│   ├── components/
+│   │   └── reception/         # ✅ NEW: Extracted components
+│   │       ├── index.ts       # Barrel exports
+│   │       ├── Calendar.tsx   # Monthly calendar grid
+│   │       ├── AppointmentsList.tsx  # Appointments display
+│   │       ├── QuickStats.tsx # Daily statistics
+│   │       ├── TabNavigation.tsx  # Tab navigation
+│   │       ├── PatientRegistrationForm.tsx  # Patient form
+│   │       └── RescheduleModal.tsx  # Reschedule modal
+│   ├── utils/
+│   │   └── date-helpers.ts    # ✅ NEW: Date utilities
 │   └── types/
 │       └── index.ts           # ✅ UPDATED: Added search result types
 ├── lib/
@@ -524,7 +582,7 @@ medflow-hms/
 | Add Zod validation schemas | P2 | Medium | ✅ DONE |
 | Wrap patient creation in transaction | P2 | Low | ✅ DONE |
 | Standardize API response format | P2 | Low | ⚠️ PARTIAL |
-| Split Reception_Page.tsx into components | P2 | High | ❌ TODO |
+| Split Reception_Page.tsx into components | P2 | High | ✅ DONE |
 | Add React error boundaries | P2 | Low | ✅ DONE |
 
 ### Phase 4: Testing & Polish (Week 4+)
@@ -608,6 +666,8 @@ MedFlow HMS demonstrates solid architectural choices with Next.js 16, React 19, 
 - ✅ Centralized logging system created
 - ✅ Race conditions fixed with transactions
 - ✅ Integration and E2E tests added
+- ✅ Component splitting completed (Reception page: 1,073 → 221 lines)
+- ✅ Consistent double-booking validation across all operations
 
 ### Remaining Critical Issues
 1. **No authentication** - Anyone can access any page

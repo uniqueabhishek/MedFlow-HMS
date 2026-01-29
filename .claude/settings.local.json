@@ -13,7 +13,12 @@
       "Bash(git add:*)",
       "Bash(git commit -m \"$\\(cat <<''EOF''\nMove Next.js project to root and upgrade to latest versions\n\n- Restructure: Move project from medflow-next subfolder to root\n- Upgrade Next.js 16.0.10 -> 16.1.5 \\(security fixes\\)\n- Upgrade React 19.2.1 -> 19.2.4 \\(security fixes\\)\n- Upgrade Tailwind CSS 3.4.17 -> 4.1.18 \\(major rewrite\\)\n- Upgrade Prisma 5.22.0 -> 7.3.0 \\(new adapter-based architecture\\)\n- Migrate Tailwind config to v4 CSS-based @theme syntax\n- Migrate Prisma to use @prisma/adapter-better-sqlite3\n- Remove deprecated preview features and old config files\nEOF\n\\)\")",
       "Bash(find:*)",
-      "Read(//d/**)"
+      "Read(//d/**)",
+      "Bash(findstr:*)",
+      "Bash(wc:*)",
+      "Bash(git commit:*)",
+      "Bash(if exist .next rmdir /s /q .next)",
+      "Bash(Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue)"
     ],
     "additionalDirectories": [
       "d:\\D Desktop\\MedFlow_HMS"

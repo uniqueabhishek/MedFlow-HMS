@@ -21,6 +21,7 @@ import {
   handleActionError,
   type ActionResponse,
 } from '@/lib/logger'
+import { checkAppointmentConflicts } from '@/lib/appointments'
 
 // =============================================================================
 // TYPES
@@ -42,9 +43,26 @@ export type ActionState = {
   }
 }
 
-// Re-export from types for consistency
-import type { PatientSearchResult } from '@/app/types'
-export type { PatientSearchResult }
+// Inline type definition to avoid runtime issues with 'use server' type imports
+type PatientSearchData = {
+  id: string
+  name: string
+  phone: string
+  gender: string
+  age: number
+  email: string
+}
+
+type CasepaperSearchData = {
+  id: string
+  complaint: string | null
+  createdAt: Date
+}
+
+type PatientSearchResult = {
+  patient: PatientSearchData
+  casepapers?: CasepaperSearchData[]
+}
 
 // =============================================================================
 // CREATE PATIENT AND CASEPAPER
@@ -203,18 +221,15 @@ export async function createPatientAndCasepaper(
         },
       })
 
-      // 4. Check for double booking
-      const existingAppointment = await tx.appointment.findFirst({
-        where: {
-          date: appointmentDateTime,
-          doctor: doctor,
-          status: { not: 'CANCELLED' },
-          deletedAt: null,
-        },
-      })
+      // 4. Check for double booking (consistent validation)
+      const conflictCheck = await checkAppointmentConflicts({
+        date: appointmentDateTime,
+        doctor: doctor,
+        patientId: patient.id,
+      }, tx)
 
-      if (existingAppointment) {
-        throw new Error('This time slot is already booked.')
+      if (conflictCheck.hasConflict) {
+        throw new Error(conflictCheck.message || 'Appointment conflict detected.')
       }
 
       // 5. Create appointment
@@ -262,7 +277,8 @@ export async function createPatientAndCasepaper(
 
     // Handle specific error messages
     if (error instanceof Error) {
-      if (error.message === 'This time slot is already booked.') {
+      // Appointment conflict errors
+      if (error.message.includes('time slot') || error.message.includes('already has an appointment')) {
         return { success: false, message: error.message }
       }
       if (error.message === 'Patient not found') {
